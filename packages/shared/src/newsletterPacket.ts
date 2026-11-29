@@ -85,7 +85,11 @@ function divider(title: string, subtitle: string, copies: number, index: number,
     (subtitle ? `<div class="pk-divider-sub">${escapeHtml(subtitle)}</div>` : "") +
     `<div class="pk-divider-count">${copies} ${copies === 1 ? "copy" : "copies"} follow${copies === 1 ? "s" : ""}</div>` +
     `<div class="pk-divider-note">Remove this sheet before handing out.</div>` +
-    `</section>`
+    `</section>` +
+    // The divider is a sheet's FRONT; this is its back. Without it the next
+    // copy would start on the reverse of the divider and every copy after it
+    // would print with its two pages split across two sheets.
+    `<div class="pk-back" aria-hidden="true"></div>`
   );
 }
 
@@ -100,11 +104,18 @@ export const PACKET_CSS = `
 .pk-divider-sub{font-size:30px;font-weight:600}
 .pk-divider-count{margin-top:.5in;font-size:34px;font-weight:800;border-top:4px solid #111;border-bottom:4px solid #111;padding:.12in .4in}
 .pk-divider-note{margin-top:.3in;font-size:14px}
-.pk-copy{break-before:page;page-break-before:always}
-.pk-divider + .pk-copy{break-before:auto;page-break-before:auto}
+/* One copy is ONE SHEET, front and back: it starts on a fresh page and is held
+   to two pages' height (19.9in of the 2 x 10in the margins leave), so a one-page
+   issue still leaves its reverse blank and the next copy starts on a new sheet
+   under duplex printing. An issue longer than two pages can't be fixed here —
+   the editor's page estimate is what warns about that. */
+.pk-copy{break-before:page;page-break-before:always;min-height:19.9in}
+.pk-back{height:9in;break-after:page;page-break-after:always}
+.pk-back + .pk-copy{break-before:auto;page-break-before:auto}
 @media screen{
   .pk-divider{margin:16px auto;max-width:6.5in;background:#fff}
-  .pk-copy{margin:16px auto;max-width:720px;border-top:2px dashed #999}
+  .pk-copy{margin:16px auto;max-width:720px;border-top:2px dashed #999;min-height:0}
+  .pk-back{display:none}
 }
 `.trim();
 

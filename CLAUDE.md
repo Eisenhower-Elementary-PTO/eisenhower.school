@@ -1261,8 +1261,8 @@ Worker, sharing one session:
    `/admin/issues/:id/print-packet` (SPA route, `IssuePacketPrint.tsx`) renders
    the issue ONCE through `build` (invariant 9) and `renderPacketHtml`
    (`packages/shared/src/newsletterPacket.ts`) repeats that markup per copy,
-   with a full-page divider sheet (room name, number, copy count) before each
-   classroom's stack and the front office's last. The PDF is the browser's
+   with a full-page divider sheet (plus a blank back, so the next copy starts on a new sheet) (room name, number, copy count) before each
+   classroom's stack and the front office's last. **One copy is one sheet, front and back** (`TARGET_PRINT_PAGES` = 2; each copy is held to two pages' height, and the dialog warns when the estimate runs over). The PDF is the browser's
    "Save as PDF" (invariant 16) — no renderer. The standing list
    (`{rooms[], officeCopies}`) is its own `setting` row,
    `newsletter_print_rooms`, NOT a field of `newsletter_settings`: that blob

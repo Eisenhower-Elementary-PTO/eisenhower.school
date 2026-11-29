@@ -96,7 +96,16 @@ interface Draft {
 /** The classroom print list: room name, room number, copies, plus the front
  *  office's general copies. Saved on "Print" so the next issue starts from it
  *  (invariant 36). */
-function ClassroomPrintSheet({ onClose, onPrint }: { onClose: () => void; onPrint: () => void }) {
+function ClassroomPrintSheet({
+  onClose,
+  onPrint,
+  pages,
+}: {
+  onClose: () => void;
+  onPrint: () => void;
+  /** The composer's estimate of this issue's printed length, if measured. */
+  pages: number | null;
+}) {
   const [data, setData] = useState<NewsletterPrintRoomsDTO | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,8 +149,16 @@ function ClassroomPrintSheet({ onClose, onPrint }: { onClose: () => void; onPrin
       <p className="sd-lead" style={{ fontSize: 14, marginBottom: 14 }}>
         One print job with every copy, stacked by classroom. Each stack starts with a
         labelled divider sheet to pull out before handing the pile over. The list is
-        saved and reused for the next issue.
+        saved and reused for the next issue. Print double-sided, flipping on the long
+        edge: each copy is one sheet, front and back.
       </p>
+      {pages !== null && pages > TARGET_PRINT_PAGES && (
+        <p className="sd-meta" style={{ color: "var(--warn)", fontWeight: 600 }}>
+          This issue runs ≈{pages.toFixed(1)} pages. Copies must fit one sheet, front and back
+          ({TARGET_PRINT_PAGES} pages), so shorten it first — otherwise every copy spills onto
+          a third page.
+        </p>
+      )}
       {data === null ? (
         <p className="sd-meta">{error ?? "Loading…"}</p>
       ) : (
@@ -1195,6 +1212,7 @@ export function IssueEditor() {
       )}
       {sheet === "classrooms" && (
         <ClassroomPrintSheet
+          pages={printEst?.pages ?? null}
           onClose={() => setSheet(null)}
           onPrint={() => {
             setSheet(null);
