@@ -27,9 +27,18 @@ import type {
   NewsletterAssistMode,
   NewsletterIssueDTO,
   NewsletterNode,
+  NewsletterPrintRoomDTO,
+  NewsletterPrintRoomsDTO,
   NewsletterSettingsDTO,
 } from "@sd/shared";
-import { formatIssueDate, issueSlug, renderNewsletterIssuePageHtml } from "@sd/shared";
+import {
+  formatIssueDate,
+  issueSlug,
+  MAX_COPIES_PER_ROOM,
+  MAX_PACKET_COPIES,
+  packetTotalCopies,
+  renderNewsletterIssuePageHtml,
+} from "@sd/shared";
 import { brandingOf } from "../lib/branding.js";
 import { useDocumentEvents } from "../lib/useCalendarFeeds.js";
 import { TARGET_PRINT_PAGES, usePrintEstimate } from "../lib/printEstimate.js";
@@ -82,6 +91,100 @@ interface Draft {
   subject: string;
   slug: string;
   content: NewsletterNode;
+}
+
+/** The classroom print list: room name, room number, copies, plus the front
+ *  office's general copies. Saved on "Print" so the next issue starts from it
+ *  (invariant 36). */
+function ClassroomPrintSheet({ onClose, onPrint }: { onClose: () => void; onPrint: () => void }) {
+  const [data, setData] = useState<NewsletterPrintRoomsDTO | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .printRooms()
+      .then((r) => alive && setData(r.printRooms))
+      .catch((err) => alive && setError(errorMessage(err, "Couldn't load the classroom list.")));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const total = data ? packetTotalCopies(data) : 0;
+  const tooMany = total > MAX_PACKET_COPIES;
+
+  function patch(i: number, change: Partial<NewsletterPrintRoomDTO>) {
+    setData((d) => d && { ...d, rooms: d.rooms.map((r, j) => (j === i ? { ...r, ...change } : r)) });
+  }
+  const num = (v: string) => Math.min(Math.max(parseInt(v, 10) || 0, 0), MAX_COPIES_PER_ROOM);
+
+  async function save(thenPrint: boolean) {
+    if (!data) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.savePrintRooms(data);
+      if (thenPrint) onPrint();
+      else onClose();
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't save the classroom list."));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SheetOver onClose={onClose}>
+      <h2 className="sd-h2" style={{ marginBottom: 4 }}>Print for classrooms</h2>
+      <p className="sd-lead" style={{ fontSize: 14, marginBottom: 14 }}>
+        One print job with every copy, stacked by classroom. Each stack starts with a
+        labelled divider sheet to pull out before handing the pile over. The list is
+        saved and reused for the next issue.
+      </p>
+      {data === null ? (
+        <p className="sd-meta">{error ?? "Loading…"}</p>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {data.rooms.map((r, i) => (
+            <div key={r.id} style={{ display: "grid", gridTemplateColumns: "1fr 76px 64px 32px", gap: 6 }}>
+              <input className="sd-input" placeholder="Classroom" aria-label="Classroom name"
+                value={r.name} onChange={(e) => patch(i, { name: e.target.value })} />
+              <input className="sd-input" placeholder="Room" aria-label="Room number"
+                value={r.room} onChange={(e) => patch(i, { room: e.target.value })} />
+              <input className="sd-input" type="number" min={0} max={MAX_COPIES_PER_ROOM} inputMode="numeric"
+                aria-label="Copies" value={r.copies}
+                onChange={(e) => patch(i, { copies: num(e.target.value) })} />
+              <button className="sd-btn sd-btn-ghost" aria-label={`Remove ${r.name || r.room}`}
+                onClick={() => setData({ ...data, rooms: data.rooms.filter((_, j) => j !== i) })}>×</button>
+            </div>
+          ))}
+          <button className="sd-btn sd-btn-ghost" style={{ alignSelf: "flex-start" }}
+            onClick={() => setData({ ...data, rooms: [...data.rooms, { id: `new-${Date.now()}-${data.rooms.length}`, name: "", room: "", copies: 25 }] })}>
+            + Add classroom
+          </button>
+          <Field label="Front office (general copies)">
+            <input className="sd-input" type="number" min={0} max={MAX_COPIES_PER_ROOM} inputMode="numeric"
+              value={data.officeCopies} onChange={(e) => setData({ ...data, officeCopies: num(e.target.value) })} />
+          </Field>
+          <p className="sd-meta" style={{ margin: 0, color: tooMany ? "var(--warn)" : undefined }}>
+            {total} {total === 1 ? "copy" : "copies"} in all
+            {tooMany ? `. One print job holds at most ${MAX_PACKET_COPIES}.` : "."}
+          </p>
+        </div>
+      )}
+      {error && data !== null && <p className="sd-meta" style={{ color: "var(--warn)" }}>{error}</p>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+        <Btn block onClick={() => void save(true)} disabled={busy || data === null || total === 0 || tooMany}>
+          {busy ? "Saving…" : "Save and print"}
+        </Btn>
+        <button className="sd-btn sd-btn-ghost" onClick={() => void save(false)} disabled={busy || data === null || tooMany}>
+          Save list only
+        </button>
+        <button className="sd-btn sd-btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
+      </div>
+    </SheetOver>
+  );
 }
 
 function SendSheet({
@@ -441,7 +544,7 @@ export function IssueEditor() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [sheet, setSheet] = useState<"send" | "test" | "share" | "publish" | null>(null);
+  const [sheet, setSheet] = useState<"send" | "test" | "share" | "publish" | "classrooms" | null>(null);
   const [sending, setSending] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [urlCopied, setUrlCopied] = useState(false);
@@ -894,6 +997,11 @@ export function IssueEditor() {
         >
           View as PDF
         </a>
+        {/* One print job for every classroom's copies, with divider sheets —
+            the list lives on the server and carries over to the next issue. */}
+        <button className="sd-btn sd-btn-ghost" onClick={() => setSheet("classrooms")}>
+          Print for classrooms…
+        </button>
         {/* On sent issues too — a sent issue is the natural template for the
             next one, and copying is the only way to "edit" one. */}
         <button className="sd-btn sd-btn-ghost" onClick={() => void makeCopy()} disabled={copying}>
@@ -1084,6 +1192,15 @@ export function IssueEditor() {
       )}
       {sheet === "publish" && (
         <PublishSheet issue={issue} busy={publishing} onClose={() => setSheet(null)} onConfirm={() => void publish()} />
+      )}
+      {sheet === "classrooms" && (
+        <ClassroomPrintSheet
+          onClose={() => setSheet(null)}
+          onPrint={() => {
+            setSheet(null);
+            window.open(`/admin/issues/${id}/print-packet`, "_blank", "noopener");
+          }}
+        />
       )}
       {sheet === "test" && <TestSendSheet onClose={() => setSheet(null)} onSend={testSend} />}
       {assistReview && (

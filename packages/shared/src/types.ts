@@ -2405,6 +2405,9 @@ export type AuditAction =
   | "newsletter.subscribed"
   | "newsletter.test_sent"
   | "newsletter.settings.updated"
+  /** An editor saved the classroom print list (invariant 36). Counts only in
+   *  `detail`; Slack-silent. */
+  | "newsletter.print_rooms.updated"
   /** A system admin named (or cleared) the group whose roster may author the
    *  newsletter — `pto.group.configured`'s twin, the single lever over who may
    *  write to every subscriber's inbox. */

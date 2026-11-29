@@ -1257,6 +1257,24 @@ Worker, sharing one session:
    remove `event_album` FIRST (FK to `managed_event`; their `res[]` indices
    shifted by one). `test/eventAlbums.test.ts`.
 
+36. **The classroom print packet is printing too, and its list is the editors'.**
+   `/admin/issues/:id/print-packet` (SPA route, `IssuePacketPrint.tsx`) renders
+   the issue ONCE through `build` (invariant 9) and `renderPacketHtml`
+   (`packages/shared/src/newsletterPacket.ts`) repeats that markup per copy,
+   with a full-page divider sheet (room name, number, copy count) before each
+   classroom's stack and the front office's last. The PDF is the browser's
+   "Save as PDF" (invariant 16) — no renderer. The standing list
+   (`{rooms[], officeCopies}`) is its own `setting` row,
+   `newsletter_print_rooms`, NOT a field of `newsletter_settings`: that blob
+   is admin-write, and the people who print are editors, so
+   `GET/PUT /newsletter/print-rooms` sit behind `requireEditor`
+   (`test/newsletterAccess.test.ts`). `coercePrintRooms` is the only way input
+   becomes stored state (blank rows dropped, counts clamped, ids minted); a
+   save over `MAX_PACKET_COPIES` is a 400 because the browser holds every
+   copy in memory. The audit row (`newsletter.print_rooms.updated`) carries
+   counts only and is Slack-silent. Room names are member-typed: dividers
+   escape them. `test/newsletterPacket.test.ts`.
+
 ## Conventions
 
 - TypeScript strict everywhere. `verbatimModuleSyntax` — `import type` for

@@ -39,13 +39,20 @@ import type {
   NewsletterSubscriberImportResultDTO,
   NewsletterTestSendBody,
 } from "@sd/shared";
-import { issueSlug, sanitizeNewsletterDoc, slugifyTitle } from "@sd/shared";
+import {
+  coercePrintRooms,
+  issueSlug,
+  MAX_PACKET_COPIES,
+  packetTotalCopies,
+  sanitizeNewsletterDoc,
+  slugifyTitle,
+} from "@sd/shared";
 import type { Context } from "hono";
 import type { AuthContext, HonoEnv } from "../env.js";
 import { requireAuth } from "../middleware/session.js";
 import { ulid } from "../lib/ids.js";
 import { MINUTES, nowIso } from "../lib/time.js";
-import { normalizeEmail, setSetting } from "../lib/db.js";
+import { getSetting, normalizeEmail, setSetting } from "../lib/db.js";
 import { genericGroups, groupExists } from "../lib/rosterGate.js";
 import { sendEmailResult } from "../lib/email.js";
 import { startSubscriberDigestWindow } from "../lib/notify.js";
@@ -504,6 +511,53 @@ newsletter.get("/metrics", async (c) => {
   const auth = await requireEditor(c);
   if (!auth) return c.json({ error: "forbidden" }, 403);
   return c.json({ metrics: await newsletterMetrics(c.env) });
+});
+
+// ── Classroom print list ────────────────────────────────────────────────────
+
+/** Stored apart from `newsletter_settings` on purpose: that blob is written by
+ *  system admins only, and the people who print the packet are the editors. */
+const PRINT_ROOMS_KEY = "newsletter_print_rooms";
+
+async function readPrintRooms(env: HonoEnv["Bindings"]) {
+  const stored = await getSetting(env, PRINT_ROOMS_KEY);
+  try {
+    return coercePrintRooms(stored ? JSON.parse(stored) : null, ulid);
+  } catch {
+    return coercePrintRooms(null, ulid);
+  }
+}
+
+/** GET /newsletter/print-rooms — the standing classroom list (invariant 36). */
+newsletter.get("/print-rooms", async (c) => {
+  const auth = await requireEditor(c);
+  if (!auth) return c.json({ error: "forbidden" }, 403);
+  return c.json({ printRooms: await readPrintRooms(c.env) });
+});
+
+/** PUT /newsletter/print-rooms — replace the list. Last write wins: it is one
+ *  small blob an office edits a few times a year. */
+newsletter.put("/print-rooms", async (c) => {
+  const auth = await requireEditor(c);
+  if (!auth) return c.json({ error: "forbidden" }, 403);
+  const body = await c.req.json().catch(() => null);
+  const next = coercePrintRooms(body, ulid);
+  const total = packetTotalCopies(next);
+  if (total > MAX_PACKET_COPIES) {
+    return c.json(
+      { error: "too_many_copies", message: `That's ${total} copies; one print job holds at most ${MAX_PACKET_COPIES}.` },
+      400,
+    );
+  }
+  await setSetting(c.env, PRINT_ROOMS_KEY, JSON.stringify(next));
+  c.var.audit.push({
+    action: "newsletter.print_rooms.updated",
+    entityKind: "setting",
+    entityId: PRINT_ROOMS_KEY,
+    // Counts only: room names are the school's own, but nothing here needs them.
+    detail: { rooms: next.rooms.length, copies: total },
+  });
+  return c.json({ printRooms: next });
 });
 
 // ── Review links ────────────────────────────────────────────────────────────

@@ -1,0 +1,143 @@
+// The classroom print packet: every copy of one issue, for every room, in a
+// single print job (invariant 36).
+//
+// Two halves live here so the API and the app can't disagree:
+//   · the stored shape (`NewsletterPrintRoomsDTO`) and `coercePrintRooms`, the
+//     one place a client's word becomes stored state;
+//   · `renderPacketHtml`, which lays the packet out from an already-rendered
+//     issue — it never renders the issue itself (invariant 9) and only ever
+//     repeats what `renderNewsletterIssuePageHtml` returned.
+//
+// It is printing, not a PDF renderer (invariant 16): the browser's "Save as
+// PDF" is the PDF.
+
+import { escapeHtml } from "./newsletterRender.js";
+
+/** One classroom's standing order. Free text on purpose: the district's room
+ *  names are four segments long and the office types what it hands out. */
+export interface NewsletterPrintRoomDTO {
+  id: string;
+  /** "Gr 2 - Shrestha", "Kindergarten AM" — whatever the office calls it. */
+  name: string;
+  /** "Rm 12". Optional; shown beside the name on the divider sheet. */
+  room: string;
+  copies: number;
+}
+
+/** The persisted order list, reused for every issue. */
+export interface NewsletterPrintRoomsDTO {
+  rooms: NewsletterPrintRoomDTO[];
+  /** Extra copies left in the front office; 0 prints none. */
+  officeCopies: number;
+}
+
+export const MAX_PRINT_ROOMS = 100;
+export const MAX_COPIES_PER_ROOM = 200;
+/** One print job's ceiling. The browser holds every copy in memory at once, so
+ *  an unbounded list is a tab that dies after the office has waited for it. */
+export const MAX_PACKET_COPIES = 1500;
+
+const MAX_LABEL = 80;
+
+function label(v: unknown): string {
+  return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL) : "";
+}
+
+function count(v: unknown): number {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
+  return Number.isFinite(n) ? Math.min(Math.max(Math.round(n), 0), MAX_COPIES_PER_ROOM) : 0;
+}
+
+/** Arbitrary input → the stored shape. A row with neither a name nor a room is
+ *  dropped (an empty line in the dialog isn't a classroom); ids are kept when
+ *  well-formed so React keys stay stable across a save, else minted by `mint`. */
+export function coercePrintRooms(raw: unknown, mint: () => string): NewsletterPrintRoomsDTO {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const rooms: NewsletterPrintRoomDTO[] = [];
+  const seen = new Set<string>();
+  if (Array.isArray(r.rooms)) {
+    for (const item of r.rooms.slice(0, MAX_PRINT_ROOMS)) {
+      if (!item || typeof item !== "object") continue;
+      const o = item as Record<string, unknown>;
+      const name = label(o.name);
+      const room = label(o.room);
+      if (!name && !room) continue;
+      let id = typeof o.id === "string" && /^[\w-]{1,40}$/.test(o.id) ? o.id : "";
+      if (!id || seen.has(id)) id = mint();
+      seen.add(id);
+      rooms.push({ id, name, room, copies: count(o.copies) });
+    }
+  }
+  return { rooms, officeCopies: count(r.officeCopies) };
+}
+
+export function packetTotalCopies(p: NewsletterPrintRoomsDTO): number {
+  return p.rooms.reduce((sum, r) => sum + r.copies, 0) + p.officeCopies;
+}
+
+/** One divider sheet. Full page, large type, a heavy border: it is the
+ *  thing that sticks out of a stack, and it prints in black and white. */
+function divider(title: string, subtitle: string, copies: number, index: number, of: number): string {
+  return (
+    `<section class="pk-divider">` +
+    `<div class="pk-divider-kicker">Stack ${index} of ${of}</div>` +
+    `<h1 class="pk-divider-title">${escapeHtml(title)}</h1>` +
+    (subtitle ? `<div class="pk-divider-sub">${escapeHtml(subtitle)}</div>` : "") +
+    `<div class="pk-divider-count">${copies} ${copies === 1 ? "copy" : "copies"} follow${copies === 1 ? "s" : ""}</div>` +
+    `<div class="pk-divider-note">Remove this sheet before handing out.</div>` +
+    `</section>`
+  );
+}
+
+/** Print-only layout for the packet. Pages are Letter and margin-free here:
+ *  `NEWSLETTER_PRINT_RULES` owns the issue's own @page and margins. */
+export const PACKET_CSS = `
+.pk-divider{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  min-height:9in;border:6px solid #111;margin:0;padding:.5in;box-sizing:border-box;break-after:page;page-break-after:always;color:#111;background:#fff;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.pk-divider-kicker{font-size:16px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.pk-divider-title{font-size:56px;line-height:1.1;margin:.3in 0 .1in;font-weight:800}
+.pk-divider-sub{font-size:30px;font-weight:600}
+.pk-divider-count{margin-top:.5in;font-size:34px;font-weight:800;border-top:4px solid #111;border-bottom:4px solid #111;padding:.12in .4in}
+.pk-divider-note{margin-top:.3in;font-size:14px}
+.pk-copy{break-before:page;page-break-before:always}
+.pk-divider + .pk-copy{break-before:auto;page-break-before:auto}
+@media screen{
+  .pk-divider{margin:16px auto;max-width:6.5in;background:#fff}
+  .pk-copy{margin:16px auto;max-width:720px;border-top:2px dashed #999}
+}
+`.trim();
+
+export interface PacketStack {
+  title: string;
+  subtitle: string;
+  copies: number;
+}
+
+/** The stacks in print order: rooms as listed, then the office. Zero-copy rows
+ *  are skipped so a room that opted out this issue doesn't print a divider
+ *  over nothing. */
+export function packetStacks(p: NewsletterPrintRoomsDTO): PacketStack[] {
+  const out: PacketStack[] = [];
+  for (const r of p.rooms) {
+    if (r.copies <= 0) continue;
+    out.push({ title: r.name || r.room, subtitle: r.name && r.room ? r.room : "", copies: r.copies });
+  }
+  if (p.officeCopies > 0) {
+    out.push({ title: "Front office", subtitle: "General copies", copies: p.officeCopies });
+  }
+  return out;
+}
+
+/** The whole packet as markup. `issueHtml` is the complete result of
+ *  `renderNewsletterIssuePageHtml` and is repeated verbatim `copies` times; the
+ *  caller shows it with `NEWSLETTER_WEB_CSS` + `PACKET_CSS`. */
+export function renderPacketHtml(issueHtml: string, p: NewsletterPrintRoomsDTO): string {
+  const stacks = packetStacks(p);
+  return stacks
+    .map((s, i) => {
+      const copy = `<div class="pk-copy">${issueHtml}</div>`;
+      return divider(s.title, s.subtitle, s.copies, i + 1, stacks.length) + copy.repeat(s.copies);
+    })
+    .join("");
+}
