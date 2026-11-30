@@ -107,7 +107,7 @@ export function IssuePrint() {
   );
 }
 
-function build(
+export function build(
   issue: NewsletterIssueDTO,
   settings: NewsletterSettingsDTO,
   events: Record<string, CalendarEventDTO[]>,

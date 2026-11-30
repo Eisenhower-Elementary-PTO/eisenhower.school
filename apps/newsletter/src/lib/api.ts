@@ -15,6 +15,7 @@ import type {
   NewsletterIssueInput,
   NewsletterIssueSummaryDTO,
   NewsletterMetricsDTO,
+  NewsletterPrintRoomsDTO,
   NewsletterSettingsDTO,
   NewsletterSubscriberDTO,
   NewsletterSubscriberImportResultDTO,
@@ -198,6 +199,13 @@ export const api = {
     request<{ settings: NewsletterSettingsDTO; aiAssist?: boolean }>("/newsletter/settings"),
   saveSettings: (body: NewsletterSettingsDTO) =>
     request<{ settings: NewsletterSettingsDTO }>("/newsletter/settings", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  // The standing classroom print list (invariant 36); editors read and write.
+  printRooms: () => request<{ printRooms: NewsletterPrintRoomsDTO }>("/newsletter/print-rooms"),
+  savePrintRooms: (body: NewsletterPrintRoomsDTO) =>
+    request<{ printRooms: NewsletterPrintRoomsDTO }>("/newsletter/print-rooms", {
       method: "PUT",
       body: JSON.stringify(body),
     }),

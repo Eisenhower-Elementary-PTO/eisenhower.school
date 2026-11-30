@@ -1257,6 +1257,24 @@ Worker, sharing one session:
    remove `event_album` FIRST (FK to `managed_event`; their `res[]` indices
    shifted by one). `test/eventAlbums.test.ts`.
 
+36. **The classroom print packet is printing too, and its list is the editors'.**
+   `/admin/issues/:id/print-packet` (SPA route, `IssuePacketPrint.tsx`) renders
+   the issue ONCE through `build` (invariant 9) and `renderPacketHtml`
+   (`packages/shared/src/newsletterPacket.ts`) repeats that markup per copy,
+   with a full-page divider sheet (plus a blank back, so the next copy starts on a new sheet) (room name, number, copy count) before each
+   classroom's stack and the front office's last. **One copy is one sheet, front and back** (`TARGET_PRINT_PAGES` = 2; each copy is held to two pages' height; **an issue whose `usePrintEstimate` says it doesn't fit is a HARD BLOCK** — the dialog disables "Save and print" and the packet page re-measures the same html and refuses to render or open the dialog, so a stale tab or bookmark can't print a three-page copy). The PDF is the browser's
+   "Save as PDF" (invariant 16) — no renderer. The standing list
+   (`{rooms[], officeCopies}`) is its own `setting` row,
+   `newsletter_print_rooms`, NOT a field of `newsletter_settings`: that blob
+   is admin-write, and the people who print are editors, so
+   `GET/PUT /newsletter/print-rooms` sit behind `requireEditor`
+   (`test/newsletterAccess.test.ts`). `coercePrintRooms` is the only way input
+   becomes stored state (blank rows dropped, counts clamped, ids minted); a
+   save over `MAX_PACKET_COPIES` is a 400 because the browser holds every
+   copy in memory. The audit row (`newsletter.print_rooms.updated`) carries
+   counts only and is Slack-silent. Room names are member-typed: dividers
+   escape them. `test/newsletterPacket.test.ts`.
+
 ## Conventions
 
 - TypeScript strict everywhere. `verbatimModuleSyntax` — `import type` for

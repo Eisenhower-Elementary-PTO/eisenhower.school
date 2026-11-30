@@ -141,6 +141,8 @@ const EDITOR_ROUTES: Route[] = [
   ["POST", "/newsletter/issues/01ISSUE/retry"],
   ["GET", "/newsletter/settings"],
   ["GET", "/newsletter/metrics"],
+  ["GET", "/newsletter/print-rooms"],
+  ["PUT", "/newsletter/print-rooms", { rooms: [], officeCopies: 2 }],
   ["POST", "/newsletter/media", "png-bytes", "image/png"],
 ];
 
