@@ -111,6 +111,13 @@ function ClassroomPrintSheet({
   const [data, setData] = useState<NewsletterPrintRoomsDTO | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const [added, setAdded] = useState(0);
+
+  // A new row lands at the end of the scrolling list: bring it into view.
+  useEffect(() => {
+    if (added && list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [added]);
 
   useEffect(() => {
     let alive = true;
@@ -151,59 +158,71 @@ function ClassroomPrintSheet({
 
   return (
     <SheetOver onClose={onClose}>
-      <h2 className="sd-h2" style={{ marginBottom: 4 }}>Print for classrooms</h2>
-      <p className="sd-lead" style={{ fontSize: 14, marginBottom: 14 }}>
-        One print job with every copy, stacked by classroom. Each stack starts with a
-        labelled divider sheet to pull out before handing the pile over. The list is
-        saved and reused for the next issue. Print double-sided, flipping on the long
-        edge: each copy is one sheet, front and back.
-      </p>
-      {pages !== null && fits === false && (
-        <p className="sd-meta" style={{ color: "var(--warn)", fontWeight: 600 }}>
-          This issue runs ≈{pages.toFixed(1)} pages. Copies must fit one sheet, front and back
-          ({TARGET_PRINT_PAGES} pages), so printing is off until it's shortened.
+      {/* A column capped to the sheet's height, so only the classroom list
+          scrolls and the actions under it stay on screen. */}
+      <div className="nlx-pr">
+        <h2 className="sd-h2" style={{ marginBottom: 4 }}>Print for classrooms</h2>
+        <p className="sd-lead" style={{ fontSize: 14, marginBottom: 14 }}>
+          One print job with every copy, stacked by classroom. Each stack starts with a
+          labelled divider sheet to pull out before handing the pile over. The list is
+          saved and reused for the next issue. Print double-sided, flipping on the long
+          edge: each copy is one sheet, front and back.
         </p>
-      )}
-      {data === null ? (
-        <p className="sd-meta">{error ?? "Loading…"}</p>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {data.rooms.map((r, i) => (
-            <div key={r.id} style={{ display: "grid", gridTemplateColumns: "1fr 76px 64px 32px", gap: 6 }}>
-              <input className="sd-input" placeholder="Classroom" aria-label="Classroom name"
-                value={r.name} onChange={(e) => patch(i, { name: e.target.value })} />
-              <input className="sd-input" placeholder="Room" aria-label="Room number"
-                value={r.room} onChange={(e) => patch(i, { room: e.target.value })} />
-              <input className="sd-input" type="number" min={0} max={MAX_COPIES_PER_ROOM} inputMode="numeric"
-                aria-label="Copies" value={r.copies}
-                onChange={(e) => patch(i, { copies: num(e.target.value) })} />
-              <button className="sd-btn sd-btn-ghost" aria-label={`Remove ${r.name || r.room}`}
-                onClick={() => setData({ ...data, rooms: data.rooms.filter((_, j) => j !== i) })}>×</button>
-            </div>
-          ))}
-          <button className="sd-btn sd-btn-ghost" style={{ alignSelf: "flex-start" }}
-            onClick={() => setData({ ...data, rooms: [...data.rooms, { id: `new-${Date.now()}-${data.rooms.length}`, name: "", room: "", copies: 25 }] })}>
-            + Add classroom
-          </button>
-          <Field label="Front office (general copies)">
-            <input className="sd-input" type="number" min={0} max={MAX_COPIES_PER_ROOM} inputMode="numeric"
-              value={data.officeCopies} onChange={(e) => setData({ ...data, officeCopies: num(e.target.value) })} />
-          </Field>
-          <p className="sd-meta" style={{ margin: 0, color: tooMany ? "var(--warn)" : undefined }}>
-            {total} {total === 1 ? "copy" : "copies"} in all
-            {tooMany ? `. One print job holds at most ${MAX_PACKET_COPIES}.` : "."}
+        {pages !== null && fits === false && (
+          <p className="sd-meta" style={{ color: "var(--warn)", fontWeight: 600 }}>
+            This issue runs ≈{pages.toFixed(1)} pages. Copies must fit one sheet, front and back
+            ({TARGET_PRINT_PAGES} pages), so printing is off until it's shortened.
           </p>
+        )}
+        {data === null ? (
+          <p className="sd-meta">{error ?? "Loading…"}</p>
+        ) : (
+          <>
+            <div className="nlx-pr-list" ref={list}>
+              {data.rooms.map((r, i) => (
+                <div key={r.id} className="nlx-pr-row">
+                  <input className="sd-input" placeholder="Classroom" aria-label="Classroom name"
+                    value={r.name} onChange={(e) => patch(i, { name: e.target.value })} />
+                  <input className="sd-input" placeholder="Room" aria-label="Room number"
+                    value={r.room} onChange={(e) => patch(i, { room: e.target.value })} />
+                  <input className="sd-input" type="number" min={0} max={MAX_COPIES_PER_ROOM} inputMode="numeric"
+                    aria-label="Copies" value={r.copies}
+                    onChange={(e) => patch(i, { copies: num(e.target.value) })} />
+                  <button className="sd-btn sd-btn-ghost" aria-label={`Remove ${r.name || r.room}`}
+                    onClick={() => setData({ ...data, rooms: data.rooms.filter((_, j) => j !== i) })}>×</button>
+                </div>
+              ))}
+              <button className="sd-btn sd-btn-ghost sd-btn-sm" style={{ alignSelf: "flex-start", flex: "0 0 auto" }}
+                onClick={() => {
+                  setData({ ...data, rooms: [...data.rooms, { id: `new-${Date.now()}-${data.rooms.length}`, name: "", room: "", copies: 25 }] });
+                  setAdded((n) => n + 1);
+                }}>
+                + Add classroom
+              </button>
+            </div>
+            <label className="nlx-pr-office">
+              <span className="sd-label">Front office (general copies)</span>
+              <input className="sd-input" type="number" min={0} max={MAX_COPIES_PER_ROOM} inputMode="numeric"
+                value={data.officeCopies} onChange={(e) => setData({ ...data, officeCopies: num(e.target.value) })} />
+            </label>
+            <p className="sd-meta" style={{ margin: "6px 0 0", color: tooMany ? "var(--warn)" : undefined }}>
+              {total} {total === 1 ? "copy" : "copies"} in all
+              {tooMany ? `. One print job holds at most ${MAX_PACKET_COPIES}.` : "."}
+            </p>
+          </>
+        )}
+        {error && data !== null && <p className="sd-meta" style={{ color: "var(--warn)" }}>{error}</p>}
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 10 }}>
+          <Btn block onClick={() => void save(true)} disabled={busy || data === null || total === 0 || tooMany || tooLong}>
+            {busy ? "Saving…" : "Save and print"}
+          </Btn>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <button className="sd-btn sd-btn-ghost" onClick={() => void save(false)} disabled={busy || data === null || tooMany}>
+              Save list only
+            </button>
+            <button className="sd-btn sd-btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          </div>
         </div>
-      )}
-      {error && data !== null && <p className="sd-meta" style={{ color: "var(--warn)" }}>{error}</p>}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
-        <Btn block onClick={() => void save(true)} disabled={busy || data === null || total === 0 || tooMany || tooLong}>
-          {busy ? "Saving…" : "Save and print"}
-        </Btn>
-        <button className="sd-btn sd-btn-ghost" onClick={() => void save(false)} disabled={busy || data === null || tooMany}>
-          Save list only
-        </button>
-        <button className="sd-btn sd-btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
       </div>
     </SheetOver>
   );

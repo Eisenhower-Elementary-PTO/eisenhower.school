@@ -485,3 +485,60 @@
   overflow: hidden;
 }
 .nlx-progress > span { display: block; height: 100%; background: var(--blue); transition: width .3s ease; }
+
+/* ── Classroom print list ─────────────────────────────────────────────────── */
+/* 44px is the sheet's own grabber and padding; 92dvh matches its max-height. */
+.nlx-pr {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(92dvh - 44px - env(safe-area-inset-bottom, 0px));
+}
+.nlx-pr > * {
+  flex: 0 0 auto;
+}
+/* The one part that gives way. The floor keeps a few rows usable on a very
+   short screen, where the sheet itself then scrolls. The padding keeps an
+   input's focus ring from being clipped. */
+.nlx-pr > .nlx-pr-list {
+  flex: 0 1 auto;
+  min-height: 132px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctrl);
+}
+.nlx-pr-row {
+  display: grid;
+  grid-template-columns: 1fr 72px 56px 28px;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.nlx-pr-row .sd-input,
+.nlx-pr-office .sd-input {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 13.5px;
+  border-radius: 7px;
+}
+.nlx-pr-row .sd-btn {
+  height: 30px;
+  padding: 0;
+}
+.nlx-pr-office {
+  display: grid;
+  grid-template-columns: 1fr 72px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+/* iOS zooms the page on focusing any input under 16px. */
+@media (pointer: coarse) {
+  .nlx-pr-row .sd-input,
+  .nlx-pr-office .sd-input {
+    font-size: 16px;
+  }
+}
