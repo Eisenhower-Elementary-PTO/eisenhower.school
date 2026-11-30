@@ -58,6 +58,7 @@ describe("renderPacketHtml", () => {
     expect(html.match(/class="pk-divider"/g)).toHaveLength(3);
     expect(html.match(/<p>ISSUE<\/p>/g)).toHaveLength(6);
     expect(packetTotalCopies(p)).toBe(6);
+    expect(html.match(/This is the PTO newsletter\./g)).toHaveLength(3);
     // Order: rooms as listed, office last, zero-copy rows skipped.
     expect(packetStacks(p).map((s) => s.title)).toEqual(["Gr 2 - <b>Shrestha</b>", "K", "Front office"]);
     expect(html.indexOf("Front office")).toBeGreaterThan(html.indexOf(">K<"));

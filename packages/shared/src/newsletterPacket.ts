@@ -83,6 +83,7 @@ function divider(title: string, subtitle: string, copies: number, index: number,
     `<div class="pk-divider-kicker">Stack ${index} of ${of}</div>` +
     `<h1 class="pk-divider-title">${escapeHtml(title)}</h1>` +
     (subtitle ? `<div class="pk-divider-sub">${escapeHtml(subtitle)}</div>` : "") +
+    `<div class="pk-divider-what">This is the PTO newsletter.</div>` +
     `<div class="pk-divider-count">${copies} ${copies === 1 ? "copy" : "copies"} follow${copies === 1 ? "s" : ""}</div>` +
     `<div class="pk-divider-note">Remove this sheet before handing out.</div>` +
     `</section>` +
@@ -102,6 +103,7 @@ export const PACKET_CSS = `
 .pk-divider-kicker{font-size:16px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
 .pk-divider-title{font-size:56px;line-height:1.1;margin:.3in 0 .1in;font-weight:800}
 .pk-divider-sub{font-size:30px;font-weight:600}
+.pk-divider-what{margin-top:.4in;font-size:26px;font-weight:700}
 .pk-divider-count{margin-top:.5in;font-size:34px;font-weight:800;border-top:4px solid #111;border-bottom:4px solid #111;padding:.12in .4in}
 .pk-divider-note{margin-top:.3in;font-size:14px}
 /* One copy is ONE SHEET, front and back: it starts on a fresh page and is held
