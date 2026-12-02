@@ -296,12 +296,12 @@ export interface TeacherWishlist {
 
 export const TEACHER_WISHLISTS: TeacherWishlist[] = [
   {
-    teacher: "Ana Luebbers",
+    teacher: "Luebbers",
     room: "Pre-K",
     url: "https://www.amazon.com/hz/wishlist/ls/3HPXLEF4UTN4E",
   },
   {
-    teacher: "Erin Forse",
+    teacher: "Forse",
     room: "Pre-K",
     url: "https://www.amazon.com/hz/wishlist/ls/3TKQ9ADA4BANO",
   },
@@ -314,7 +314,7 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://www.amazon.com/registries/gl/guest-view/32HK7LBIOBUF3",
   },
   {
-    teacher: "Donghong Wang",
+    teacher: "Wang",
     room: "Kindergarten · XinXing",
     url: "https://docs.google.com/document/d/1jt_SKbTKKX7cb80zXFLLk90tkgftQrYFWMVeICTbDCo/edit?tab=t.0",
   },
