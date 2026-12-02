@@ -319,13 +319,13 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://docs.google.com/document/d/1jt_SKbTKKX7cb80zXFLLk90tkgftQrYFWMVeICTbDCo/edit?tab=t.0",
   },
   {
-    teacher: "Allyson Wolff",
+    teacher: "Wolff",
     room: "First Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/2GILIKLNO4IYD",
   },
   {
     teacher: "Llangari",
-    room: "First Grade · IKE",
+    room: "First Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/1F72WLD9OP2N6",
   },
   {
@@ -334,12 +334,12 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://www.amazon.com/hz/wishlist/ls/G7WPGDCLRKLU",
   },
   {
-    teacher: "Raphael Barnett",
+    teacher: "Barnett",
     room: "Second Grade · Community",
     url: "https://www.amazon.com/hz/wishlist/ls/240BRX8I5IIV7",
   },
   {
-    teacher: "Adrienne Johnson",
+    teacher: "Johnson",
     room: "Fourth Grade · Community",
     url: "https://www.amazon.com/hz/wishlist/ls/3US4XBSWKQSQG",
   },
