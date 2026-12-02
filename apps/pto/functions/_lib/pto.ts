@@ -324,12 +324,12 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://www.amazon.com/hz/wishlist/ls/2GILIKLNO4IYD",
   },
   {
-    teacher: "Sr. Llangari",
+    teacher: "Llangari",
     room: "First Grade · IKE",
     url: "https://www.amazon.com/hz/wishlist/ls/1F72WLD9OP2N6",
   },
   {
-    teacher: "Sra. Shrestha",
+    teacher: "Shrestha",
     room: "Second Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/G7WPGDCLRKLU",
   },
@@ -351,7 +351,7 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://www.amazon.com/hz/wishlist/ls/18B2Y3YNRI1FZ",
   },
   {
-    teacher: "Sra. Bea",
+    teacher: "Bea",
     room: "Fifth Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/2T0VSMICAY0EX",
   },
