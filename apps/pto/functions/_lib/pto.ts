@@ -309,7 +309,7 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     // ONE registry for both Kindergarten Juntos rooms — Amazon titles it
     // "26-27 Kinder Juntos" and bylines it "Maestra Pame Y Profe JuanRo", so
     // don't split it into two rows pointing at the same list.
-    teacher: "Maestra Pame y Profe JuanRo",
+    teacher: "Pame & JuanRo",
     room: "Kindergarten · Juntos",
     url: "https://www.amazon.com/registries/gl/guest-view/32HK7LBIOBUF3",
   },
@@ -319,7 +319,17 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://docs.google.com/document/d/1jt_SKbTKKX7cb80zXFLLk90tkgftQrYFWMVeICTbDCo/edit?tab=t.0",
   },
   {
-    teacher: "Sra. Shrestha",
+    teacher: "Allyson Wolff",
+    room: "First Grade · Juntos",
+    url: "https://www.amazon.com/hz/wishlist/ls/2GILIKLNO4IYD",
+  },
+  {
+    teacher: "Llangari",
+    room: "First Grade · IKE",
+    url: "https://www.amazon.com/hz/wishlist/ls/1F72WLD9OP2N6",
+  },
+  {
+    teacher: "Shrestha",
     room: "Second Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/G7WPGDCLRKLU",
   },
@@ -341,7 +351,7 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://www.amazon.com/hz/wishlist/ls/18B2Y3YNRI1FZ",
   },
   {
-    teacher: "Sra. Bea",
+    teacher: "Bea",
     room: "Fifth Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/2T0VSMICAY0EX",
   },
