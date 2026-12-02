@@ -275,3 +275,10 @@ simple = { limit = 60, period = 60 }
 [[env.production.routes]]
 pattern = "api-directory.eisenhower.school"
 custom_domain = true
+
+# Short links for the printed newsletter's QR codes (invariant 37). Same Worker,
+# so the redirect can read D1; src/index.ts answers this host before any other
+# middleware. wrangler provisions the DNS record + cert on deploy.
+[[env.production.routes]]
+pattern = "go.eisenhower.school"
+custom_domain = true

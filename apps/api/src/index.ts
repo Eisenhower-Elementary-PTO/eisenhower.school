@@ -46,8 +46,17 @@ import { bingo } from "./routes/bingo.js";
 import { bingoPublic } from "./routes/bingoPublic.js";
 import { getItem as getLfItem, isListed, itemIdOfKey, retagStuck, sweepLostFound } from "./lib/lostFound.js";
 import { emailHandler } from "./email.js";
+import { SHORT_LINK_HOST, handleShortLink } from "./lib/shortLinks.js";
 
 const app = new Hono<HonoEnv>();
+
+// The short-link host (printed newsletter QR codes) is answered before ANY
+// other middleware: it is an anonymous redirect with no session, CORS or audit
+// to speak of. Same Worker only so it can read D1 (invariant 37).
+app.use("*", async (c, next) => {
+  if (new URL(c.req.url).host !== SHORT_LINK_HOST) return next();
+  return handleShortLink(c.env, c.req.raw, (p) => c.executionCtx.waitUntil(p));
+});
 
 app.use("*", contextMiddleware);
 

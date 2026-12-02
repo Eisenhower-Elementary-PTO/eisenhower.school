@@ -653,6 +653,8 @@ export function IssueEditor() {
         publishedUrl: draft.slug
           ? `${window.location.origin}/n/${encodeURIComponent(draft.slug)}`
           : "",
+        // Mirrors IssuePrint.tsx: short-link codes once published.
+        shortSlug: issue.publishedAt !== null && draft.slug ? draft.slug : "",
         archiveHref: "",
         printHref: "",
         timeZone: settings.timeZone,

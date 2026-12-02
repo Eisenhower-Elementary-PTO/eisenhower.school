@@ -135,6 +135,9 @@ export function build(
     // as the public page). Until the issue is sent that address 404s, which is
     // the admin's call to make; the code can never carry a token either way.
     publishedUrl: issue.slug ? `${window.location.origin}/n/${encodeURIComponent(issue.slug)}` : "",
+    // Short-link codes only once the issue is published: a draft's short links
+    // resolve nothing, so a draft prints the long form.
+    shortSlug: issue.publishedAt !== null && issue.slug ? issue.slug : "",
     // No archive link and no link to a print view: this page IS the print view,
     // and it is reached from the editor rather than from a reader's journey.
     archiveHref: "",

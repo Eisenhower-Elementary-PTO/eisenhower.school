@@ -44,6 +44,8 @@ function fakeDb() {
     views: new Map<string, number>(),
     /** key `${issue}|${day}|${dest}` → clicks */
     clicks: new Map<string, number>(),
+    /** key `${issue}|${day}|${link_key}` → scans (migration 0048) */
+    scans: new Map<string, number>(),
     log: [] as string[],
   };
 
@@ -138,6 +140,28 @@ function fakeDb() {
         for (const key of [...store.views.keys()]) {
           if (key.startsWith(`${id}|`)) {
             store.views.delete(key);
+            changes++;
+          }
+        }
+      }
+      return { results: [], meta: { changes } };
+    }
+    if (sql.includes("SELECT issue_id, link_key, SUM(scans)")) {
+      return {
+        results: [...store.scans.entries()].map(([key, scans]) => {
+          const [issue_id, , link_key] = key.split("|");
+          return { issue_id, link_key, scans };
+        }),
+        meta: { changes: 0 },
+      };
+    }
+    if (sql.includes("DELETE FROM newsletter_short_scan")) {
+      const id = String(args[0]);
+      let changes = 0;
+      if (deletableGuard(id)) {
+        for (const key of [...store.scans.keys()]) {
+          if (key.startsWith(`${id}|`)) {
+            store.scans.delete(key);
             changes++;
           }
         }
@@ -393,6 +417,7 @@ describe("GET /newsletter/metrics", () => {
     store.views.set(`${PUBLISHED.id}|2026-11-04|en`, 7);
     store.views.set(`${PUBLISHED.id}|${SCHOOL_DAY}|es`, 3);
     store.clicks.set(`${PUBLISHED.id}|${SCHOOL_DAY}|calendar.eisenhower.school`, 5);
+    store.scans.set(`${PUBLISHED.id}|${SCHOOL_DAY}|issue`, 4);
 
     const res = await adminApp(admin).request("/newsletter/metrics", {}, env(db));
     expect(res.status).toBe(200);
@@ -407,6 +432,8 @@ describe("GET /newsletter/metrics", () => {
       title: "November",
       total: 10,
       byLang: { en: 7, es: 3 },
+      scans: 4,
+      scanLinks: [],
     });
     expect(metrics.totalViews).toBe(10);
     expect(metrics.days).toEqual([
@@ -426,12 +453,14 @@ describe("DELETE /newsletter/issues/:id clears the counters it would trip on", (
     store.issues.push(unpublished);
     store.views.set(`${unpublished.id}|2026-11-01|en`, 4);
     store.clicks.set(`${unpublished.id}|2026-11-01|pto.eisenhower.school`, 1);
+    store.scans.set(`${unpublished.id}|2026-11-01|issue`, 2);
 
     const res = await adminApp(admin).request(`/newsletter/issues/${unpublished.id}`, { method: "DELETE" }, env(db));
     expect(res.status).toBe(200);
     expect(store.issues).toEqual([]);
     expect(store.views.size).toBe(0);
     expect(store.clicks.size).toBe(0);
+    expect(store.scans.size).toBe(0);
   });
 
   it("leaves a published issue AND its tallies alone", async () => {

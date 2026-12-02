@@ -483,9 +483,10 @@ newsletter.delete("/issues/:id", async (c) => {
   // would keep the issue while this batch had already erased its history.
   const deletable =
     "EXISTS (SELECT 1 FROM newsletter_issue WHERE id = ?1 AND status = 'draft' AND published_at IS NULL)";
-  const [, , gone] = await c.env.DB.batch([
+  const [, , , gone] = await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM newsletter_issue_view WHERE issue_id = ?1 AND ${deletable}`).bind(id),
     c.env.DB.prepare(`DELETE FROM newsletter_issue_click WHERE issue_id = ?1 AND ${deletable}`).bind(id),
+    c.env.DB.prepare(`DELETE FROM newsletter_short_scan WHERE issue_id = ?1 AND ${deletable}`).bind(id),
     c.env.DB.prepare(
       "DELETE FROM newsletter_issue WHERE id = ?1 AND status = 'draft' AND published_at IS NULL",
     ).bind(id),

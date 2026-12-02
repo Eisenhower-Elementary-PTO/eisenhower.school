@@ -62,6 +62,7 @@ function page(over: Partial<Parameters<typeof renderNewsletterIssuePageHtml>[0]>
     printHref: "/n/back-to-school/print",
     issueUrl: ISSUE_URL,
     publishedUrl: "",
+    shortSlug: "",
     ...over,
   });
 }

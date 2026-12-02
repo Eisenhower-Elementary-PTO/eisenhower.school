@@ -318,6 +318,9 @@ export async function renderIssuePage(
     publishedUrl: issue.slug
       ? `${new URL(opts.canonical).origin}/n/${encodeURIComponent(issue.slug)}`
       : "",
+    // Printed codes encode short links (they count scans) for a PUBLISHED
+    // issue; `issue.slug` is null until then, so a draft keeps the long form.
+    shortSlug: issue.slug ?? "",
   });
 
   // Counted: the public page of a published issue, and nothing else. `issueUrl`

@@ -1275,6 +1275,40 @@ Worker, sharing one session:
    counts only and is Slack-silent. Room names are member-typed: dividers
    escape them. `test/newsletterPacket.test.ts`.
 
+37. **Printed QR codes encode SHORT links, and the redirect can only reach what
+   the issue already publishes.** `go.eisenhower.school/<issue code>[/<link key>]`
+   (`SHORT_LINK_ORIGIN`, `packages/shared/src/newsletterShortLinks.ts`) makes a
+   sparser, easier-to-scan code than a full event or form url and is how scans
+   are counted. **Nothing is stored**: the issue code is a hash of the SLUG, the
+   link key a hash of the destination href as `safeLinkHref` returns it, so the
+   renderer (browser, Pages Function, Worker, no database) and the redirect
+   compute the same codes. That is also the safety property: the redirect
+   (`lib/shortLinks.ts`, answered in `src/index.ts` BEFORE cors/session/audit,
+   by host) resolves a code only against `issueLinkHrefs` of a PUBLISHED issue
+   (`published_at IS NOT NULL` in SQL, invariant 10), so the request supplies no
+   destination and it is not an open redirect. Every miss (unknown key, a link
+   since edited out, a key collision inside one issue, a draft) degrades to the
+   issue page or the archive; printed paper is permanent and a dead end is worse
+   than a detour. Only http(s) links are shortened, and only when the short url
+   is actually shorter; `mailto:` stays direct. **Drafts keep the long form**:
+   `shortSlug` on `NewsletterIssuePageInput` is REQUIRED and is the slug only
+   for a published issue (`""` otherwise), because a draft's short links would
+   resolve nothing. `publishedIssueQrSvg` falls back to the long url if
+   `shortSlug` disagrees with the url's slug. Scans are a TALLY like invariant
+   34 (migration 0048 `newsletter_short_scan`: issue x school-local day x link
+   key, no IP/UA/cookie/member id), bumped in `waitUntil`; an unrecognised key
+   counts as `issue` so a script cannot mint rows; HEAD counts nothing; the
+   drafts-only issue DELETE clears the table in its batch. Responses are `302`,
+   `no-store` (an edited issue is followed, every scan reaches the tally),
+   `noindex`, `no-referrer`. Scans include link-preview bots that GET, so they
+   are an upper bound where views are a floor; the metrics screen shows them per
+   issue and per link. `/privacy` did not change: nothing new reaches a third
+   party (the redirect is our own Worker) and the tally holds less than the
+   zone-wide counting already named there. The host is a `custom_domain` route
+   on the API Worker (`apps/api/wrangler.toml`), provisioned by deploy.
+   `test/shortLinks.test.ts` pins the no-open-redirect property, the published
+   gate, the bounded tally and that the code is smaller.
+
 ## Conventions
 
 - TypeScript strict everywhere. `verbatimModuleSyntax` — `import type` for

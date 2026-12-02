@@ -1501,6 +1501,15 @@ export interface NewsletterIssueMetricsDTO {
    *  translate-proxy target outside the site's own four. "en" is a direct
    *  (untranslated) read. */
   byLang: Record<string, number>;
+  /** Scans of the printed short-link QR codes (migration 0048), all-time: the
+   *  masthead code ("issue") plus each link's code. A tally like the views —
+   *  link preview bots and scanners that follow a link make it an upper bound
+   *  on people, where the views are a floor. */
+  scans: number;
+  /** Scans per link in the issue as it stands now, most-scanned first. A key
+   *  whose link was since edited out has `href: null`. The masthead code is the
+   *  total less these. */
+  scanLinks: { href: string | null; scans: number }[];
 }
 
 /** GET /newsletter/metrics — readership of the public archive. */

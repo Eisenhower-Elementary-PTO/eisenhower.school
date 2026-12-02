@@ -15,6 +15,7 @@
 // and permanent — and returns "" for anything else, including `/preview/…`.
 
 import { encode } from "uqr";
+import { shortIssueUrl } from "./newsletterShortLinks.js";
 
 /** `http(s)://host/n/<slug>` and nothing else: no query, no fragment, no
  *  deeper path. http is allowed so `wrangler pages dev` can show it. */
@@ -26,8 +27,16 @@ export function isPublishedIssueUrl(url: string): boolean {
 
 /** An inline SVG QR code for a sent issue's `/n/:slug` url, or "" when the url
  *  isn't one. */
-export function publishedIssueQrSvg(url: string): string {
+export function publishedIssueQrSvg(url: string, shortSlug = ""): string {
   if (!isPublishedIssueUrl(url)) return "";
+  // A short link only when the caller says this issue is PUBLISHED (a short
+  // link resolves nothing for a draft) and it names the same issue the url
+  // does; any disagreement falls back to the long form rather than encoding a
+  // code for some other issue. The short code is a function of the slug alone.
+  const slug = decodeURIComponent(url.slice(url.lastIndexOf("/n/") + 3));
+  if (shortSlug && slug === shortSlug) {
+    return qrSvg(shortIssueUrl(shortSlug), "QR code linking to this issue online");
+  }
   return qrSvg(url, "QR code linking to this issue online");
 }
 
@@ -49,9 +58,15 @@ export function linkQrSvg(href: string): string {
  *  the image's height. The zone is a fixed four MODULES, so its share depends
  *  on how dense the code is, and the number printed beside a code needs it to
  *  line up with the top of the black rather than the top of the white. */
-export function linkQrCode(href: string): { svg: string; quiet: number } | null {
+export function linkQrCode(
+  href: string,
+  /** What the code actually encodes when that isn't the href itself — the
+   *  short link standing for it (newsletterShortLinks.ts). The href is still
+   *  what is validated: only a link the renderer would have drawn gets a code. */
+  encodeAs: string = href,
+): { svg: string; quiet: number } | null {
   if (!/^(https?:\/\/[^/?#\s]+|mailto:[^\s@]+@[^\s@]+)/i.test(href)) return null;
-  return qrCode(href, "QR code for this link");
+  return qrCode(encodeAs, "QR code for this link");
 }
 
 /** Drawn as ONE path rather than a rect per module, so a typical code is ~2 kB

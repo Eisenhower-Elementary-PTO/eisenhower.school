@@ -78,8 +78,8 @@ export function Metrics() {
             {metrics.issues.map((issue) => {
               const translated = translatedSummary(issue.byLang);
               return (
+                <div key={issue.issueId}>
                 <div
-                  key={issue.issueId}
                   className="sd-row"
                   style={{ gap: 12, padding: "10px 2px", borderBottom: "1px solid var(--line)", alignItems: "baseline" }}
                 >
@@ -91,6 +91,17 @@ export function Metrics() {
                     </div>
                   </div>
                   <div style={{ fontSize: 17, fontWeight: 800, flex: "0 0 auto" }}>{issue.total}</div>
+                </div>
+                {issue.scans > 0 && (
+                  <div className="sd-meta" style={{ padding: "4px 2px 8px" }}>
+                    {issue.scans} {issue.scans === 1 ? "scan" : "scans"} of the printed QR codes
+                    {issue.scanLinks.map((l, i) => (
+                      <div key={i} style={{ overflowWrap: "anywhere" }}>
+                        {l.scans} · {l.href ?? "a link since edited out"}
+                      </div>
+                    ))}
+                  </div>
+                )}
                 </div>
               );
             })}

@@ -23,9 +23,11 @@
 // so the endpoint can't be used to distinguish a draft slug from a missing one
 // (invariant 10's gate, restated for a POST).
 
-import { LOCALES, isoToZonedDate, resolveTimeZone } from "@sd/shared";
+import { LOCALES, isoToZonedDate, issueLinkHrefs, resolveTimeZone, shortLinkKey } from "@sd/shared";
+import type { NewsletterNode } from "@sd/shared";
 import type { NewsletterMetricsDTO } from "@sd/shared";
 import type { HonoEnv } from "../env.js";
+import { getNewsletterSettings } from "./newsletter.js";
 
 type Env = HonoEnv["Bindings"];
 
@@ -171,7 +173,7 @@ export async function newsletterMetrics(env: Env): Promise<NewsletterMetricsDTO>
   const sinceDay = schoolDay(env, new Date(Date.now() - SERIES_DAYS * 24 * 60 * 60 * 1000));
   // The tuple assertion is for noUncheckedIndexedAccess: batch() types as an
   // array, but four statements in produce four results out.
-  const [issues, byLang, days, clicks] = (await env.DB.batch([
+  const [issues, byLang, days, clicks, scanRows] = (await env.DB.batch([
     env.DB.prepare(
       `SELECT id, slug, title, published_at, sent_at FROM newsletter_issue
         WHERE published_at IS NOT NULL ORDER BY published_at DESC LIMIT 100`,
@@ -186,7 +188,38 @@ export async function newsletterMetrics(env: Env): Promise<NewsletterMetricsDTO>
     env.DB.prepare(
       "SELECT dest, SUM(clicks) AS clicks FROM newsletter_issue_click GROUP BY dest ORDER BY SUM(clicks) DESC LIMIT 20",
     ),
-  ])) as [D1Result, D1Result, D1Result, D1Result];
+    env.DB.prepare(
+      "SELECT issue_id, link_key, SUM(scans) AS scans FROM newsletter_short_scan GROUP BY issue_id, link_key",
+    ),
+  ])) as [D1Result, D1Result, D1Result, D1Result, D1Result];
+
+  // Scans per issue, and which links the per-link keys name today. A key is a
+  // hash of the destination, so it is read back by hashing the issue's CURRENT
+  // links; one edited out since the sheet was printed shows as href: null.
+  const scanByIssue = new Map<string, { total: number; keys: Map<string, number> }>();
+  for (const r of (scanRows.results ?? []) as { issue_id: string; link_key: string; scans: number }[]) {
+    const entry = scanByIssue.get(r.issue_id) ?? { total: 0, keys: new Map<string, number>() };
+    entry.total += r.scans;
+    if (r.link_key !== "issue") entry.keys.set(r.link_key, r.scans);
+    scanByIssue.set(r.issue_id, entry);
+  }
+  const hrefsByIssue = new Map<string, Map<string, string>>();
+  const withLinkScans = [...scanByIssue].filter(([, v]) => v.keys.size > 0).map(([id]) => id);
+  if (withLinkScans.length > 0) {
+    const footerHtml = (await getNewsletterSettings(env)).footerHtml;
+    for (const id of withLinkScans) {
+      const row = await env.DB.prepare("SELECT content_json FROM newsletter_issue WHERE id = ?")
+        .bind(id)
+        .first<{ content_json: string }>();
+      if (!row) continue;
+      try {
+        const hrefs = issueLinkHrefs(JSON.parse(row.content_json) as NewsletterNode, footerHtml);
+        hrefsByIssue.set(id, new Map(hrefs.map((h) => [shortLinkKey(h), h])));
+      } catch {
+        // An unparseable doc just leaves every key unresolved.
+      }
+    }
+  }
 
   const langRows = (byLang.results ?? []) as { issue_id: string; lang: string; views: number }[];
   const perIssue = new Map<string, Record<string, number>>();
@@ -209,6 +242,10 @@ export async function newsletterMetrics(env: Env): Promise<NewsletterMetricsDTO>
         sentAt: row.sent_at,
         total: Object.values(langs).reduce((a, b) => a + b, 0),
         byLang: langs,
+        scans: scanByIssue.get(row.id)?.total ?? 0,
+        scanLinks: [...(scanByIssue.get(row.id)?.keys ?? [])]
+          .map(([key, scans]) => ({ href: hrefsByIssue.get(row.id)?.get(key) ?? null, scans }))
+          .sort((a, b) => b.scans - a.scans),
       };
     }),
     days: ((days.results ?? []) as { day: string; views: number }[]).map((d) => ({

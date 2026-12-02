@@ -42,6 +42,7 @@ import { visibleEvents } from "./newsletterEvents.js";
 import { eventPath, type EventPathInput } from "./eventPath.js";
 import { htmlToText } from "./text.js";
 import { linkQrCode, publishedIssueQrSvg } from "./newsletterQr.js";
+import { shortLinkKey, shortLinkUrl } from "./newsletterShortLinks.js";
 import { localeNames } from "./i18n.js";
 import {
   newsletterLanguageLinks,
@@ -71,6 +72,9 @@ export interface NewsletterRenderOptions {
    *  link out to it. Omitted → no link, so a deployment without a calendar host
    *  configured renders exactly as it did before. */
   calendarUrl?: string;
+  /** Web mode: slug of the PUBLISHED issue, so printed link codes encode short
+   *  links. Omitted → each code encodes its href as written. */
+  shortSlug?: string;
 }
 
 const DEFAULT_ACCENT = "#0068A8";
@@ -746,6 +750,10 @@ interface Ctx {
    *  text nodes with one href. Numbers run through the whole issue, so a link
    *  repeated further down carries the number of the code already printed. */
   linkQrs: Map<string, number> | null;
+  /** Slug of the PUBLISHED issue whose links get short-link codes, or "" to
+   *  encode each href as written (a draft: its short links would resolve
+   *  nothing). See newsletterShortLinks.ts. */
+  shortSlug: string;
   /** Codes drawn while rendering the current block (paragraph, heading, list
    *  item), handed back to that block to place in its own right-hand column.
    *  Null outside such a block, where a link gets no code. */
@@ -815,7 +823,7 @@ function renderText(node: NewsletterNode, ctx: Ctx): string {
  *  codes nobody asked for. */
 function linkQr(href: string, ctx: Ctx): void {
   if (!ctx.linkQrs || !ctx.qrSink || ctx.linkQrs.has(href)) return;
-  const code = linkQrCode(href);
+  const code = linkQrCode(href, ctx.shortSlug ? shortLinkUrl(ctx.shortSlug, href) : href);
   if (!code) return;
   const n = ctx.linkQrs.size + 1;
   ctx.linkQrs.set(href, n);
@@ -824,6 +832,32 @@ function linkQr(href: string, ctx: Ctx): void {
   // top of the black modules rather than the white border around them.
   const qz = code.quiet.toFixed(4);
   ctx.qrSink.push(`<span class="nl-qr-item" style="--qz:${qz}"><span class="nl-qr-num">${n}</span>${code.svg}</span>`);
+}
+
+/** Every safe http(s) destination a published issue carries: the body's link
+ *  marks and the footer's anchors, normalised through `safeLinkHref` — the same
+ *  allowlist the renderer draws codes from. This is the ONLY set a short link
+ *  may resolve to (newsletterShortLinks.ts), which is what keeps the redirect
+ *  from being an open one. mailto: links are left out; they are never
+ *  shortened. */
+export function issueLinkHrefs(doc: NewsletterNode, footerHtml: string): string[] {
+  const found = new Set<string>();
+  const walk = (node: NewsletterNode | undefined): void => {
+    if (!node) return;
+    for (const m of node.marks ?? []) {
+      if (m.type !== "link") continue;
+      const href = safeLinkHref((m as { attrs?: { href?: unknown } }).attrs?.href);
+      if (href && /^https?:\/\//i.test(href)) found.add(href);
+    }
+    for (const child of node.content ?? []) walk(child);
+  };
+  walk(doc);
+  for (const tag of footerHtml.match(/<a\b[^<>]*>/g) ?? []) {
+    const m = /\bhref="([^"]*)"/.exec(tag);
+    const href = m ? safeLinkHref(unescapeAttr(m[1] ?? "")) : null;
+    if (href && /^https?:\/\//i.test(href)) found.add(href);
+  }
+  return [...found];
 }
 
 /** The safe href of a text node's link mark, or null. */
@@ -1296,6 +1330,7 @@ function renderCtx(resolveEvents: EventsResolver, opts: NewsletterRenderOptions)
     resolve: resolveEvents,
     calendarUrl: opts.calendarUrl ?? "",
     linkQrs: opts.mode === "web" ? new Map() : null,
+    shortSlug: opts.shortSlug ?? "",
     qrSink: null,
   };
 }
@@ -1649,6 +1684,12 @@ export interface NewsletterIssuePageInput extends NewsletterWrapperInput {
    *  issue passes "" — its `/n/` page would 404. (The admin's own print view
    *  is the exception, by choice: see IssuePrint.tsx.) */
   publishedUrl: string;
+  /** Slug of this issue when it is PUBLISHED, or "" when it is not. Printed QR
+   *  codes encode a short link (newsletterShortLinks.ts) instead of the long
+   *  url, which makes a sparser code and lets scans be counted; a draft's short
+   *  links would resolve nothing, so a draft passes "" and keeps the long form.
+   *  Required: every caller states which it is. */
+  shortSlug: string;
 }
 
 /** The issue page body — masthead, title, date, rendered body, footer.
@@ -1670,6 +1711,7 @@ export function renderNewsletterIssuePageHtml(input: NewsletterIssuePageInput): 
     timeZone: input.timeZone,
     locale: input.locale,
     calendarUrl: branding.calendarUrl,
+    shortSlug: input.shortSlug,
   });
   const body = renderNode(input.doc, ctx);
   // The footer renders for the SCREEN page only — the whole .nl-foot block
@@ -1711,7 +1753,7 @@ export function renderNewsletterIssuePageHtml(input: NewsletterIssuePageInput): 
   // On paper only (`.nl-qr` is hidden on screen), floated top-right beside the
   // title: the first thing a reader of a printed copy sees is the way back to
   // the live one, where every link on the page still works.
-  const qr = publishedIssueQrSvg(input.publishedUrl);
+  const qr = publishedIssueQrSvg(input.publishedUrl, input.shortSlug);
   // Beneath it, the name of every language the live page can be read in
   // other than English, each in its own language — the page's language bar is
   // one tap from each. `translate="no"` so a printed proxy page leaves them be.

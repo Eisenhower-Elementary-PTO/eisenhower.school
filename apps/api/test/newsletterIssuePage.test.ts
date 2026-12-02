@@ -189,6 +189,7 @@ function render(over: Partial<Parameters<typeof renderNewsletterIssuePageHtml>[0
     printHref: "/n/x/print",
     issueUrl: "",
     publishedUrl: "",
+    shortSlug: "",
     ...over,
   });
 }

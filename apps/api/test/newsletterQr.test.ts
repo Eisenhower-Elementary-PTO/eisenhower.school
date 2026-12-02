@@ -47,6 +47,7 @@ function page(publishedUrl: string) {
     printHref: "",
     issueUrl: "",
     publishedUrl,
+    shortSlug: "",
   });
 }
 
@@ -281,6 +282,7 @@ describe("a printed QR code beside each link in the body", () => {
         printHref: "",
         issueUrl: "",
         publishedUrl: "",
+        shortSlug: "",
       });
     const bodyLink = (href: string): NewsletterNode =>
       ({
@@ -356,6 +358,7 @@ describe("a printed QR code beside each link in the body", () => {
         printHref: "",
         issueUrl: "",
         publishedUrl: "",
+        shortSlug: "",
       });
     expect(page([{ type: "paragraph", content: [link("a", "https://example.org/a")] }])).toContain('class="nl-body nl-body-rail"');
     expect(page([{ type: "paragraph", content: [{ type: "text", text: "plain" }] }])).toContain('class="nl-body"');
