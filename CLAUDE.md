@@ -1273,7 +1273,16 @@ Worker, sharing one session:
    save over `MAX_PACKET_COPIES` is a 400 because the browser holds every
    copy in memory. The audit row (`newsletter.print_rooms.updated`) carries
    counts only and is Slack-silent. Room names are member-typed: dividers
-   escape them. `test/newsletterPacket.test.ts`.
+   escape them. **A PUBLIC link prints it too, and the link carries the list.**
+   `/n/:slug/classrooms?p=…` (Pages Function; `encodePacketLink` /
+   `decodePacketLink`) — the standing list stays editors-only with no public
+   read, so a link names exactly the rooms it prints (teachers' names ride in
+   the URL: `htmlPrivate`, noindex, no-referrer). Sent issues only (the API
+   gate), same caps through `coercePrintRooms`. The dialog hands out one link
+   PER GRADE (`packetGroups`, grade read by shape from the free-text name;
+   unparsed → "Other rooms") because one all-rooms job is ~1,000 pages and some
+   browsers can't save it.
+   `test/newsletterPacket.test.ts`.
 
 37. **Printed QR codes encode SHORT links, and the redirect can only reach what
    the issue already publishes.** `go.eisenhower.school/<issue code>[/<link key>]`

@@ -36,6 +36,7 @@ import {
   issueSlug,
   MAX_COPIES_PER_ROOM,
   encodePacketLink,
+  packetGroups,
   MAX_PACKET_COPIES,
   packetTotalCopies,
   renderNewsletterIssuePageHtml,
@@ -109,7 +110,7 @@ function ClassroomPrintSheet({
   onPrint: () => void;
 }) {
   const [data, setData] = useState<NewsletterPrintRoomsDTO | null>(null);
-  const [copied, setCopied] = useState<"done" | "shown" | null>(null);
+  const [copied, setCopied] = useState<{ key: string; how: "done" | "shown" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -153,19 +154,19 @@ function ClassroomPrintSheet({
     }
   }
 
-  // The shareable page: the list rides in the link itself (encodePacketLink),
-  // so what is shared is exactly what is on screen, saved or not.
-  const shareUrl =
-    slug && data && total > 0 && !tooMany
-      ? `${window.location.origin}/n/${encodeURIComponent(slug)}/classrooms?p=${encodePacketLink(data)}`
-      : null;
-  async function copyLink() {
-    if (!shareUrl) return;
+  // The shareable pages: the list rides in the link itself (encodePacketLink),
+  // so what is shared is exactly what is on screen, saved or not. One link per
+  // grade, because a single all-rooms job is too big for some browsers to save.
+  const origin = window.location.origin;
+  const linkFor = (packet: NewsletterPrintRoomsDTO) =>
+    `${origin}/n/${encodeURIComponent(slug ?? "")}/classrooms?p=${encodePacketLink(packet)}`;
+  const groups = slug && data && !tooMany ? packetGroups(data) : [];
+  async function copyLink(key: string, url: string) {
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied("done");
+      await navigator.clipboard.writeText(url);
+      setCopied({ key, how: "done" });
     } catch {
-      setCopied("shown");
+      setCopied({ key, how: "shown" });
     }
   }
 
@@ -223,20 +224,28 @@ function ClassroomPrintSheet({
           <Btn block onClick={() => void save(true)} disabled={busy || data === null || total === 0 || tooMany}>
             {busy ? "Saving…" : "Save and print"}
           </Btn>
-          {slug && (
-            <button className="sd-btn sd-btn-ghost" onClick={() => void copyLink()} disabled={!shareUrl}>
-              {copied === "done" ? "Link copied" : "Copy public print link"}
-            </button>
-          )}
-          {copied === "shown" && shareUrl && (
-            <input className="sd-input" readOnly value={shareUrl} aria-label="Public print link"
-              onFocus={(e) => e.currentTarget.select()} />
-          )}
-          {slug && (
-            <p className="sd-meta" style={{ margin: "0 0 4px" }}>
-              Anyone with the link can print this list of classrooms (no login), so it
-              names the rooms you see here. Change the list and copy it again.
-            </p>
+          {slug && groups.length > 0 && (
+            <>
+              <p className="sd-meta" style={{ margin: "8px 0 2px" }}>
+                Public print links, one per grade (smaller files save faster). Anyone
+                with a link can print those rooms, no login, and it names them. Change
+                the list and copy again.
+              </p>
+              {groups.map((g) => {
+                const url = linkFor(g.packet);
+                return (
+                  <div key={g.key}>
+                    <button className="sd-btn sd-btn-ghost sd-btn-sm" onClick={() => void copyLink(g.key, url)}>
+                      {copied?.key === g.key && copied.how === "done" ? "Copied" : "Copy link"} · {g.label} · {g.copies}
+                    </button>
+                    {copied?.key === g.key && copied.how === "shown" && (
+                      <input className="sd-input" readOnly value={url} aria-label={`Print link for ${g.label}`}
+                        onFocus={(e) => e.currentTarget.select()} />
+                    )}
+                  </div>
+                );
+              })}
+            </>
           )}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <button className="sd-btn sd-btn-ghost" onClick={() => void save(false)} disabled={busy || data === null || tooMany}>

@@ -233,3 +233,51 @@ export function decodePacketLink(raw: string | null | undefined): NewsletterPrin
   const total = packetTotalCopies(packet);
   return total > 0 && total <= MAX_PACKET_COPIES ? packet : null;
 }
+
+// ---- Splitting the packet by grade -------------------------------------------
+//
+// One print job of every room is ~1,000 pages and some browsers choke saving
+// it, so the editor can share one link per GRADE instead. Room names are free
+// text (`Gr 2 - Shrestha`, `Grade 2 · Juntos · Rm 322`, `Kindergarten AM`), so
+// the grade is read by shape, like `shortClassroomName`; a name that doesn't
+// parse lands in "Other" rather than being dropped.
+
+export interface PacketGroup {
+  key: string;
+  label: string;
+  packet: NewsletterPrintRoomsDTO;
+  copies: number;
+}
+
+/** "Gr 2 - Shrestha" → { key: "2", label: "Grade 2" }; kindergarten → "K". */
+export function gradeOfRoomName(name: string): { key: string; label: string } {
+  const g = /\b(?:gr|grade)\.?\s*(\d{1,2})\b/i.exec(name);
+  if (g) return { key: String(Number(g[1])), label: `Grade ${Number(g[1])}` };
+  if (/\bkindergarten\b|(^|[\s·-])k(\s|$|·|-)/i.test(name)) return { key: "K", label: "Kindergarten" };
+  return { key: "~", label: "Other rooms" };
+}
+
+/** The packet cut into per-grade packets (K, 1, 2 … , other), then the front
+ *  office. Zero-copy rooms are skipped; every copy lands in exactly one group. */
+export function packetGroups(p: NewsletterPrintRoomsDTO): PacketGroup[] {
+  const by = new Map<string, PacketGroup>();
+  for (const r of p.rooms) {
+    if (r.copies <= 0) continue;
+    const { key, label } = gradeOfRoomName(r.name || r.room);
+    let g = by.get(key);
+    if (!g) by.set(key, (g = { key, label, packet: { rooms: [], officeCopies: 0 }, copies: 0 }));
+    g.packet.rooms.push(r);
+    g.copies += r.copies;
+  }
+  const order = (k: string) => (k === "K" ? -1 : k === "~" ? 99 : Number(k));
+  const out = [...by.values()].sort((a, b) => order(a.key) - order(b.key));
+  if (p.officeCopies > 0) {
+    out.push({
+      key: "office",
+      label: "Front office",
+      packet: { rooms: [], officeCopies: p.officeCopies },
+      copies: p.officeCopies,
+    });
+  }
+  return out;
+}

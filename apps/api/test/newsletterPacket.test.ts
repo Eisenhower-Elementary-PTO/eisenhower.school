@@ -97,3 +97,23 @@ describe("packet link", () => {
     expect(decodePacketLink(encodePacketLink(big))).toBeNull();
   });
 });
+
+import { gradeOfRoomName, packetGroups } from "@sd/shared";
+
+describe("packetGroups", () => {
+  it("reads the grade by shape and orders K, 1.., other, office", () => {
+    expect(gradeOfRoomName("Gr 2 - Shrestha").key).toBe("2");
+    expect(gradeOfRoomName("Grade 10 · Juntos · Rm 322").key).toBe("10");
+    expect(gradeOfRoomName("Kindergarten AM").key).toBe("K");
+    expect(gradeOfRoomName("K - Ruiz").key).toBe("K");
+    expect(gradeOfRoomName("Library").key).toBe("~");
+    const r = (name: string, copies: number) => ({ id: name, name, room: "", copies });
+    const gs = packetGroups({
+      rooms: [r("Gr 2 - A", 20), r("Library", 3), r("Kindergarten AM", 10), r("Gr 2 - B", 22), r("Gr 1 - C", 0)],
+      officeCopies: 5,
+    });
+    expect(gs.map((g) => [g.label, g.copies])).toEqual([
+      ["Kindergarten", 10], ["Grade 2", 42], ["Other rooms", 3], ["Front office", 5],
+    ]);
+  });
+});
