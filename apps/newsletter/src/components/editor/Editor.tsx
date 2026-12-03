@@ -23,12 +23,16 @@ import Link from "@tiptap/extension-link";
 import { LINK_SHORTCUT_LABEL, LinkShortcut, linkSelection } from "./linking.js";
 import { FloatImage, captionImage, imageCaptionOf, imageFloatOf, setImageFloat } from "./imageFloat.js";
 import Placeholder from "@tiptap/extension-placeholder";
-import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import {
   PctTableCell,
   PctTableHeader,
+  PADDING_LABEL,
+  TightTable,
   clearColumnWidths,
+  cycleTablePadding,
+  tablePaddingOf,
+  toggleTightTable,
   normalizeTableWidths,
 } from "./tableWidths.js";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -273,6 +277,11 @@ function Toolbar({ editor }: { editor: TipTapEditor }) {
           <ToolButton label="− Col" onClick={() => editor.chain().focus().deleteColumn().run()} />
           <ToolButton label="Header" active={editor.isActive("tableHeader")}
             onClick={() => editor.chain().focus().toggleHeaderRow().run()} />
+          <ToolButton label="Tight below" active={editor.getAttributes("table").tight === true}
+            onClick={() => toggleTightTable(editor)} />
+          <ToolButton label={`Padding: ${PADDING_LABEL[tablePaddingOf(editor)]}`}
+            active={tablePaddingOf(editor) !== "normal"}
+            onClick={() => cycleTablePadding(editor)} />
           <ToolButton label="Auto widths" onClick={() => clearColumnWidths(editor)} />
           <ToolButton icon="x" label="Delete table"
             onClick={() => editor.chain().focus().deleteTable().run()} />
@@ -343,7 +352,7 @@ export function Editor({
         FontSize,
         // The drag handles store pixel colwidths, which never leave the editor:
         // onUpdate below converts them to percentages (see tableWidths.ts).
-        Table.configure({ resizable: true, cellMinWidth: 48 }),
+        TightTable.configure({ resizable: true, cellMinWidth: 48 }),
         TableRow,
         PctTableHeader,
         PctTableCell,

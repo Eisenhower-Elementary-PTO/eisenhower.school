@@ -18,10 +18,13 @@
 // dragged measures nothing and passes any stored `widthPct` through, so merely
 // opening an issue never rewrites its widths.
 
+import Table from "@tiptap/extension-table";
 import TableCell from "@tiptap/extension-table-cell";
 import TableHeader from "@tiptap/extension-table-header";
 import type { Editor } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { Plugin } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { NewsletterNode } from "@sd/shared";
 
 /** Parse/serialize `widthPct` on a cell. The editor DOM renders it as a style
@@ -49,6 +52,81 @@ export const PctTableCell = TableCell.extend({
     return { ...this.parent?.(), ...widthPctAttribute };
   },
 });
+
+/** The table's own `tight` flag: no gap below, so two stacked tables read as
+ *  one block. Stored on the table node (the renderer holds the matching end).
+ *  A node decoration puts a class on the editor's wrapper because the table's
+ *  NodeView builds its own DOM and would ignore an attribute renderHTML. */
+export const TightTable = Table.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      tight: {
+        default: false,
+        parseHTML: (el: HTMLElement): boolean => el.classList.contains("nl-table-tight"),
+        renderHTML: () => ({}),
+      },
+      padding: {
+        default: null as string | null,
+        parseHTML: (el: HTMLElement): string | null =>
+          el.classList.contains("nl-table-pad-compact")
+            ? "compact"
+            : el.classList.contains("nl-table-pad-none")
+              ? "none"
+              : null,
+        renderHTML: () => ({}),
+      },
+    };
+  },
+  addProseMirrorPlugins() {
+    return [
+      ...(this.parent?.() ?? []),
+      new Plugin({
+        props: {
+          decorations: (state) => {
+            const decos: Decoration[] = [];
+            state.doc.descendants((node, pos) => {
+              if (node.type.name === "table") {
+                const cls = [
+                  node.attrs.tight === true ? "nlx-table-tight" : "",
+                  node.attrs.padding === "compact" || node.attrs.padding === "none"
+                    ? `nlx-pad-${node.attrs.padding}`
+                    : "",
+                ].filter(Boolean);
+                if (cls.length) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: cls.join(" ") }));
+              }
+              return true;
+            });
+            return DecorationSet.create(state.doc, decos);
+          },
+        },
+      }),
+    ];
+  },
+});
+
+const PADDING_CYCLE = [null, "compact", "none"] as const;
+export const PADDING_LABEL: Record<string, string> = { normal: "Normal", compact: "Compact", none: "None" };
+
+/** The padding of the table around the selection, as the label key. */
+export function tablePaddingOf(editor: Editor): "normal" | "compact" | "none" {
+  const p = editor.getAttributes("table").padding;
+  return p === "compact" || p === "none" ? p : "normal";
+}
+
+/** Toolbar "Padding": step normal → compact → none → normal. */
+export function cycleTablePadding(editor: Editor): void {
+  const cur = tablePaddingOf(editor);
+  const i = PADDING_CYCLE.indexOf(cur === "normal" ? null : cur);
+  const next = PADDING_CYCLE[(i + 1) % PADDING_CYCLE.length];
+  editor.chain().focus().updateAttributes("table", { padding: next }).run();
+}
+
+/** Toolbar "Tight below": flip the flag on the table around the selection. */
+export function toggleTightTable(editor: Editor): void {
+  const tight = editor.getAttributes("table").tight === true;
+  editor.chain().focus().updateAttributes("table", { tight: !tight }).run();
+}
 
 export const PctTableHeader = TableHeader.extend({
   addAttributes() {

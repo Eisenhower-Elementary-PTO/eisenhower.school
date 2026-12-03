@@ -150,6 +150,11 @@
   font-size: 15px;
   line-height: 1.5;
 }
+.nlx-editor .ProseMirror .nlx-table-tight table { margin-bottom: 0; }
+.nlx-editor .ProseMirror .nlx-pad-compact th,
+.nlx-editor .ProseMirror .nlx-pad-compact td { padding: 4px 6px; }
+.nlx-editor .ProseMirror .nlx-pad-none th,
+.nlx-editor .ProseMirror .nlx-pad-none td { padding: 0; }
 .nlx-editor .ProseMirror th,
 .nlx-editor .ProseMirror td {
   border: 1px dashed var(--line);

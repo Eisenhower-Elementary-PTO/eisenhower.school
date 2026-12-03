@@ -250,6 +250,15 @@ function imageFloat(raw: unknown): "left" | "right" | null {
   return raw === "left" || raw === "right" ? raw : null;
 }
 
+/** A table's cell padding, or nothing (the 8px 10px every table has always had).
+ *  Two values and no free text, the imageFloat precedent: the value lands in a
+ *  class and an inline style. Checked on write AND re-checked at render. */
+export type TablePadding = "compact" | "none";
+function tablePadding(raw: unknown): TablePadding | null {
+  return raw === "compact" || raw === "none" ? raw : null;
+}
+const TABLE_PADDING_CSS: Record<TablePadding, string> = { compact: "4px 6px", none: "0" };
+
 /** A floated image's share of the measure. Roughly half, so the wrapped text
  *  keeps a readable column beside it; the email restates it as a pixel width
  *  attribute (48% of the 600px measure) because Outlook's Word engine ignores
@@ -394,7 +403,15 @@ function sanitizeBlock(
     // though it still re-checks, being the allowlist of record (invariant 9).
     case "table": {
       const rows = children.filter((c) => c.type === "tableRow");
-      if (rows.length > 0) return { type, content: rows };
+      // `tight` (boolean, nothing else passes) drops the gap BELOW the table so
+      // two stacked tables read as one block.
+      const ta = (node.attrs ?? {}) as Record<string, unknown>;
+      const tight = ta.tight === true;
+      const padding = tablePadding(ta.padding);
+      const tattrs = { ...(tight ? { tight: true } : {}), ...(padding ? { padding } : {}) };
+      if (rows.length > 0) {
+        return { type, ...(Object.keys(tattrs).length ? { attrs: tattrs } : {}), content: rows };
+      }
       return children.length > 0 ? children : null;
     }
     case "tableRow": {
@@ -1261,7 +1278,8 @@ function renderTable(node: NewsletterNode, ctx: Ctx): string {
   // ordinary links, like the events block's generated ones.
   const inner: Ctx = { ...ctx, linkQrs: null, qrSink: null };
   const rowNodes = (node.content ?? []).filter((r) => r.type === "tableRow");
-  const rows = rowNodes.map((r) => renderTableRow(r, inner)).join("");
+  const padding = tablePadding((node.attrs as Record<string, unknown> | undefined)?.padding);
+  const rows = rowNodes.map((r) => renderTableRow(r, inner, padding)).join("");
   if (!rows) return "";
   // Percentage column widths only bind reliably under fixed layout (auto
   // layout treats them as hints and lets content win), so a table with any
@@ -1276,20 +1294,21 @@ function renderTable(node: NewsletterNode, ctx: Ctx): string {
         cellWidthPct((c.attrs as Record<string, unknown> | undefined)?.widthPct) != null,
     ),
   );
-  const cls = sized ? "nl-table nl-table-fixed" : "nl-table";
+  const tight = (node.attrs as Record<string, unknown> | undefined)?.tight === true;
+  const cls = `nl-table${sized ? " nl-table-fixed" : ""}${tight ? " nl-table-tight" : ""}${padding ? ` nl-table-pad-${padding}` : ""}`;
   const layout = sized ? "table-layout:fixed;" : "";
-  return `<table cellpadding="0" cellspacing="0" border="0" width="100%"${attr(ctx, cls, `width:100%;${layout}border-collapse:collapse;margin:0 0 16px`)}>${rows}</table>`;
+  return `<table cellpadding="0" cellspacing="0" border="0" width="100%"${attr(ctx, cls, `width:100%;${layout}border-collapse:collapse;margin:0 0 ${tight ? 0 : 16}px`)}>${rows}</table>`;
 }
 
-function renderTableRow(row: NewsletterNode, ctx: Ctx): string {
+function renderTableRow(row: NewsletterNode, ctx: Ctx, padding: TablePadding | null): string {
   const cells = (row.content ?? [])
     .filter((c) => c.type === "tableHeader" || c.type === "tableCell")
-    .map((c) => renderTableCell(c, ctx))
+    .map((c) => renderTableCell(c, ctx, padding))
     .join("");
   return `<tr>${cells}</tr>`;
 }
 
-function renderTableCell(cell: NewsletterNode, ctx: Ctx): string {
+function renderTableCell(cell: NewsletterNode, ctx: Ctx, padding: TablePadding | null): string {
   const header = cell.type === "tableHeader";
   const tag = header ? "th" : "td";
   const a = (cell.attrs ?? {}) as Record<string, unknown>;
@@ -1302,7 +1321,7 @@ function renderTableCell(cell: NewsletterNode, ctx: Ctx): string {
   // style. Email restates it in the style too, like every other cell style.
   const widthPct = cellWidthPct(a.widthPct);
   const width = widthPct != null ? ` width="${widthPct}%"` : "";
-  const base = `padding:8px 10px;font-size:15px;line-height:1.5;color:${INK};font-family:${FONT};text-align:left;vertical-align:top`;
+  const base = `padding:${padding ? TABLE_PADDING_CSS[padding] : "8px 10px"};font-size:15px;line-height:1.5;color:${INK};font-family:${FONT};text-align:left;vertical-align:top`;
   const style =
     (header ? `${base};font-weight:700;background:${BACKDROP}` : base) +
     (widthPct != null ? `;width:${widthPct}%` : "");
@@ -1963,6 +1982,10 @@ a{color:var(--nl-accent,${DEFAULT_ACCENT})}
 .nl-screen-only,.nl-print-only{display:contents}
 .nl-print-only{display:none}
 .nl-table{width:100%;border-collapse:collapse;margin:0 0 16px}
+/* An author-chosen tight table butts against whatever follows it. */
+.nl-table-tight{margin-bottom:0}
+.nl-table-pad-compact .nl-th,.nl-table-pad-compact .nl-td{padding:4px 6px}
+.nl-table-pad-none .nl-th,.nl-table-pad-none .nl-td{padding:0}
 /* Authored column widths (the cells' width="NN%" attributes) only bind under
    fixed layout; the class applies on screen and in print alike. */
 .nl-table-fixed{table-layout:fixed}
