@@ -803,6 +803,11 @@ interface Ctx {
    *  item), handed back to that block to place in its own right-hand column.
    *  Null outside such a block, where a link gets no code. */
   qrSink: string[] | null;
+  /** True while rendering a table's cells. The blocks inside a cell do NOT
+   *  place their own code column (it would float into the neighbouring
+   *  column); they draw into the TABLE's sink and `renderTable` places one
+   *  column beside the whole table. */
+  inTable: boolean;
 }
 
 /** Emit either an inline `style` attribute (email) or a class (web), so one set
@@ -933,7 +938,9 @@ function linkQrRef(href: string | null, ctx: Ctx): string {
  *  than its link, at worst on the following sheet, which the numbers on code
  *  and link (`linkQrRef`) are there to absorb. */
 function qrBlock(ctx: Ctx, render: () => string): { inner: string; col: string } {
-  if (!ctx.linkQrs) return { inner: render(), col: "" };
+  // In a table cell the block draws into the table's sink (ctx.qrSink, set by
+  // renderTable) and leaves the placing to it.
+  if (!ctx.linkQrs || ctx.inTable) return { inner: render(), col: "" };
   const outer = ctx.qrSink;
   const sink: string[] = [];
   ctx.qrSink = sink;
@@ -1306,12 +1313,16 @@ function renderVisibleNode(node: NewsletterNode, ctx: Ctx): string {
  *  table, this one is a real data table an author made, and a screen reader
  *  should navigate it as one. */
 function renderTable(node: NewsletterNode, ctx: Ctx): string {
-  // Print-only link QR codes are suspended inside a table: the codes place
-  // themselves by floating into a reserved right-hand margin rail (qrBlock),
-  // and a float with a page-margin-sized negative margin inside a table cell
-  // lands in the middle of the neighbouring column. Links in cells stay
-  // ordinary links, like the events block's generated ones.
-  const inner: Ctx = { ...ctx, linkQrs: null, qrSink: null };
+  // Print-only link QR codes: the codes place themselves by floating into a
+  // reserved right-hand margin rail (qrBlock), and a float with a page-margin
+  // sized negative margin INSIDE a table cell lands in the middle of the
+  // neighbouring column. So a cell's blocks draw into ONE sink for the whole
+  // table (a nested table shares its parent's) and the column is placed
+  // beside the table, outside every cell. The links keep their numbered
+  // superscripts, so a code still pairs with its link.
+  const nested = ctx.inTable;
+  const sink: string[] | null = !nested && ctx.linkQrs ? [] : null;
+  const inner: Ctx = { ...ctx, inTable: true, qrSink: nested ? ctx.qrSink : sink };
   const rowNodes = (node.content ?? []).filter((r) => r.type === "tableRow");
   const padding = tablePadding((node.attrs as Record<string, unknown> | undefined)?.padding);
   const flushLeft = (node.attrs as Record<string, unknown> | undefined)?.flushLeft === true;
@@ -1333,7 +1344,9 @@ function renderTable(node: NewsletterNode, ctx: Ctx): string {
   const tight = (node.attrs as Record<string, unknown> | undefined)?.tight === true;
   const cls = `nl-table${sized ? " nl-table-fixed" : ""}${tight ? " nl-table-tight" : ""}${padding ? ` nl-table-pad-${padding}` : ""}${flushLeft ? " nl-table-flush" : ""}`;
   const layout = sized ? "table-layout:fixed;" : "";
-  return `<table cellpadding="0" cellspacing="0" border="0" width="100%"${attr(ctx, cls, `width:100%;${layout}border-collapse:collapse;margin:0 0 ${tight ? 0 : 16}px`)}>${rows}</table>`;
+  const col =
+    sink && sink.length > 0 ? `<span class="nl-qr-col" aria-hidden="true">${sink.join("")}</span>` : "";
+  return `${col}<table cellpadding="0" cellspacing="0" border="0" width="100%"${attr(ctx, cls, `width:100%;${layout}border-collapse:collapse;margin:0 0 ${tight ? 0 : 16}px`)}>${rows}</table>`;
 }
 
 function renderTableRow(row: NewsletterNode, ctx: Ctx, padding: TablePadding | null, flushLeft: boolean): string {
@@ -1387,6 +1400,7 @@ function renderCtx(resolveEvents: EventsResolver, opts: NewsletterRenderOptions)
     linkQrs: opts.mode === "web" ? new Map() : null,
     shortSlug: opts.shortSlug ?? "",
     qrSink: null,
+    inTable: false,
   };
 }
 

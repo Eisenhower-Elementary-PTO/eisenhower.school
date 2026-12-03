@@ -96,4 +96,26 @@ describe("table tight flag", () => {
     }))!;
     expect(JSON.stringify(nested)).not.toContain("tight");
   });
+
+  it("links inside table cells get printed codes, placed beside the table not in a cell", () => {
+    const link = (t: string, href: string): NewsletterNode => ({
+      type: "text", text: t, marks: [{ type: "link", attrs: { href } }],
+    });
+    const c = (...inline: NewsletterNode[]): NewsletterNode => ({
+      type: "tableCell", content: [{ type: "paragraph", content: inline }],
+    });
+    const d = sanitizeNewsletterDoc(doc({
+      type: "table",
+      content: [{ type: "tableRow", content: [
+        c(link("a", "https://example.com/a")),
+        c(link("b", "https://example.com/b"), link("again", "https://example.com/a")),
+      ] }],
+    }))!;
+    const web = render(d, "web");
+    expect(web.match(/class="nl-qr-item"/g)).toHaveLength(2); // one per destination
+    expect(web.match(/<sup class="nl-qr-ref">/g)).toHaveLength(3); // every link is numbered
+    expect(web.indexOf('class="nl-qr-col"')).toBeLessThan(web.indexOf("<table")); // outside the table
+    expect(web.slice(web.indexOf("<table"))).not.toContain("nl-qr-col");
+    expect(render(d, "email")).not.toContain("nl-qr");
+  });
 });
