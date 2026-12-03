@@ -808,6 +808,10 @@ interface Ctx {
    *  column); they draw into the TABLE's sink and `renderTable` places one
    *  column beside the whole table. */
   inTable: boolean;
+  /** Set by `renderChildren` for a run of back-to-back tables: they share ONE
+   *  sink, and only the run's last table places the row, so two stacked tables
+   *  cost one row of codes, not two. Null for a lone table. */
+  tableQr: { sink: string[]; last: boolean } | null;
 }
 
 /** Emit either an inline `style` attribute (email) or a class (web), so one set
@@ -1007,15 +1011,38 @@ function footerQrs(html: string, ctx: Ctx): { inner: string; col: string } {
 
 function renderChildren(nodes: NewsletterNode[] | undefined, ctx: Ctx): string {
   const list = nodes ?? [];
-  return list
-    .map((n, i) => {
-      const html = renderNode(n, ctx);
-      const href = linkHrefOf(n);
-      // Rendered first so the code (and its number) exists before the ref.
-      if (!href || linkHrefOf(list[i + 1]) === href) return html;
-      return html + linkQrRef(href, ctx);
-    })
-    .join("");
+  // A run of adjacent tables that print shares one row of codes (renderTable).
+  const printsTable = (n: NewsletterNode | undefined): boolean =>
+    n?.type === "table" && printVisibilityOf(n) !== "screen-only";
+  let runSink: string[] | null = null;
+  let runStart = -1;
+  const runGrids = new Map<number, string>();
+  const out = list.map((n, i) => {
+    let nctx = ctx;
+    const last = printsTable(n) && !printsTable(list[i + 1]);
+    if (printsTable(n) && ctx.linkQrs && !ctx.inTable) {
+      if (!runSink) {
+        runSink = [];
+        runStart = i;
+      }
+      nctx = { ...ctx, tableQr: { sink: runSink, last } };
+    }
+    const html = renderNode(n, nctx);
+    if (last && runSink) {
+      if (runSink.length > 0) runGrids.set(runStart, `<span class="nl-qr-col nl-qr-grid" aria-hidden="true">${runSink.join("")}</span>`);
+      runSink = null;
+    }
+    const href = linkHrefOf(n);
+    // Rendered first so the code (and its number) exists before the ref.
+    if (!href || linkHrefOf(list[i + 1]) === href) return html;
+    return html + linkQrRef(href, ctx);
+  });
+  for (const [at, grid] of runGrids) out[at] = grid + out[at];
+  // The codes for a run of tables are one small grid floated into the rail
+  // beside the FIRST table (a float has to precede what it sits beside), so
+  // they sit level with their links instead of under the tables on a page of
+  // their own. It is built once the whole run has rendered.
+  return out.join("");
 }
 
 function renderEventsBlock(node: NewsletterNode, ctx: Ctx): string {
@@ -1321,8 +1348,9 @@ function renderTable(node: NewsletterNode, ctx: Ctx): string {
   // beside the table, outside every cell. The links keep their numbered
   // superscripts, so a code still pairs with its link.
   const nested = ctx.inTable;
-  const sink: string[] | null = !nested && ctx.linkQrs ? [] : null;
-  const inner: Ctx = { ...ctx, inTable: true, qrSink: nested ? ctx.qrSink : sink };
+  const shared = nested ? null : ctx.tableQr;
+  const sink: string[] | null = !nested && ctx.linkQrs ? (shared?.sink ?? []) : null;
+  const inner: Ctx = { ...ctx, inTable: true, tableQr: null, qrSink: nested ? ctx.qrSink : sink };
   const rowNodes = (node.content ?? []).filter((r) => r.type === "tableRow");
   const padding = tablePadding((node.attrs as Record<string, unknown> | undefined)?.padding);
   const flushLeft = (node.attrs as Record<string, unknown> | undefined)?.flushLeft === true;
@@ -1344,9 +1372,13 @@ function renderTable(node: NewsletterNode, ctx: Ctx): string {
   const tight = (node.attrs as Record<string, unknown> | undefined)?.tight === true;
   const cls = `nl-table${sized ? " nl-table-fixed" : ""}${tight ? " nl-table-tight" : ""}${padding ? ` nl-table-pad-${padding}` : ""}${flushLeft ? " nl-table-flush" : ""}`;
   const layout = sized ? "table-layout:fixed;" : "";
-  const col =
-    sink && sink.length > 0 ? `<span class="nl-qr-col" aria-hidden="true">${sink.join("")}</span>` : "";
-  return `${col}<table cellpadding="0" cellspacing="0" border="0" width="100%"${attr(ctx, cls, `width:100%;${layout}border-collapse:collapse;margin:0 0 ${tight ? 0 : 16}px`)}>${rows}</table>`;
+  // Outside a run (never from renderChildren) the table's own codes go
+  // before it, so the float still sits beside it.
+  const grid =
+    sink && sink.length > 0 && !shared
+      ? `<span class="nl-qr-col nl-qr-grid" aria-hidden="true">${sink.join("")}</span>`
+      : "";
+  return `${grid}<table cellpadding="0" cellspacing="0" border="0" width="100%"${attr(ctx, cls, `width:100%;${layout}border-collapse:collapse;margin:0 0 ${tight ? 0 : 16}px`)}>${rows}</table>`;
 }
 
 function renderTableRow(row: NewsletterNode, ctx: Ctx, padding: TablePadding | null, flushLeft: boolean): string {
@@ -1401,6 +1433,7 @@ function renderCtx(resolveEvents: EventsResolver, opts: NewsletterRenderOptions)
     shortSlug: opts.shortSlug ?? "",
     qrSink: null,
     inTable: false,
+    tableQr: null,
   };
 }
 
@@ -1861,7 +1894,7 @@ export function renderNewsletterIssuePageHtml(input: NewsletterIssuePageInput): 
         <h1 class="nl-title">${hideEmojiOnPaper(escapeHtml(input.title))}</h1>
         ${input.subtitle ? `<p class="nl-subtitle">${hideEmojiOnPaper(escapeHtml(input.subtitle))}</p>` : ""}
         ${input.dateLabel ? `<p class="nl-date">${escapeHtml(input.dateLabel)}</p>` : ""}
-        <div class="nl-body${body.includes('class="nl-qr-col"') ? " nl-body-rail" : ""}">
+        <div class="nl-body${body.includes('class="nl-qr-col') ? " nl-body-rail" : ""}">
 ${body}
         </div>
         <div class="nl-foot">
@@ -1977,6 +2010,12 @@ export const NEWSLETTER_PRINT_RULES = `
   .nl-qr-col svg{display:block;width:.75in;height:.75in;flex:none}
   .nl-qr-foot{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:.2in;margin-top:.15in;break-inside:avoid;page-break-inside:avoid}
   .nl-qr-foot svg{display:block;width:.75in;height:.75in;flex:none}
+  /* A table's codes: a two-wide grid of small codes in the rail beside the
+     table (number above each), a third the height of one stacked column. */
+  .nl-qr-grid{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-content:flex-start;gap:.06in .1in;width:1.2in;margin:2px -1.2in .1in 0}
+  .nl-qr-grid .nl-qr-item{flex-direction:column;align-items:flex-start;gap:.02in;width:.55in}
+  .nl-qr-grid .nl-qr-num{margin-top:0;font-size:8pt}
+  .nl-qr-grid svg{display:block;width:.55in;height:.55in;flex:none}
   /* The number after a link that matches the one beside its code. */
   .nl-qr-ref{display:inline;font-size:.7em;font-weight:700;line-height:0;margin-left:1px;vertical-align:super;color:${INK}}
 `.trimEnd();
@@ -2066,6 +2105,7 @@ a{color:var(--nl-accent,${DEFAULT_ACCENT})}
 .nl-qr{display:none}
 .nl-qr-col{display:none}
 .nl-qr-foot{display:none}
+.nl-qr-grid{display:none}
 .nl-qr-ref{display:none}
 /* clear: a floated image as the issue's last block must not spill under the
    footer rule. The email needs no twin — its body sits in its own table cell,

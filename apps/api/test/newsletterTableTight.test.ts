@@ -97,7 +97,7 @@ describe("table tight flag", () => {
     expect(JSON.stringify(nested)).not.toContain("tight");
   });
 
-  it("links inside table cells get printed codes, placed beside the table not in a cell", () => {
+  it("links inside table cells get printed codes, in one row under the table, not in a cell", () => {
     const link = (t: string, href: string): NewsletterNode => ({
       type: "text", text: t, marks: [{ type: "link", attrs: { href } }],
     });
@@ -114,8 +114,20 @@ describe("table tight flag", () => {
     const web = render(d, "web");
     expect(web.match(/class="nl-qr-item"/g)).toHaveLength(2); // one per destination
     expect(web.match(/<sup class="nl-qr-ref">/g)).toHaveLength(3); // every link is numbered
-    expect(web.indexOf('class="nl-qr-col"')).toBeLessThan(web.indexOf("<table")); // outside the table
-    expect(web.slice(web.indexOf("<table"))).not.toContain("nl-qr-col");
+    // One small grid, floated in the rail BESIDE the table (before it).
+    expect(web.match(/class="nl-qr-col nl-qr-grid"/g)).toHaveLength(1);
+    expect(web.indexOf('class="nl-qr-col nl-qr-grid"')).toBeLessThan(web.indexOf("<table"));
+    // Two stacked tables share ONE grid, placed before the first.
+    const t2 = sanitizeNewsletterDoc(doc(
+      ...[1, 2].map((n) => ({
+        type: "table",
+        content: [{ type: "tableRow", content: [c(link("l" + n, "https://example.com/t" + n))] }],
+      }) as NewsletterNode),
+    ))!;
+    const w2 = render(t2, "web");
+    expect(w2.match(/class="nl-qr-col nl-qr-grid"/g)).toHaveLength(1);
+    expect(w2.match(/class="nl-qr-item"/g)).toHaveLength(2);
+    expect(w2.indexOf('class="nl-qr-col nl-qr-grid"')).toBeLessThan(w2.indexOf("<table"));
     expect(render(d, "email")).not.toContain("nl-qr");
   });
 });
