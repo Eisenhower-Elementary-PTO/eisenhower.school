@@ -329,6 +329,11 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://www.amazon.com/hz/wishlist/ls/1F72WLD9OP2N6",
   },
   {
+    teacher: "Tisdell",
+    room: "First Grade · Community",
+    url: "https://www.amazon.com/registries/gl/guest-view/1N8BI6MSOR9N6",
+  },
+  {
     teacher: "Shrestha",
     room: "Second Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/G7WPGDCLRKLU",
@@ -342,6 +347,11 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     teacher: "Johnson",
     room: "Fourth Grade · Community",
     url: "https://www.amazon.com/hz/wishlist/ls/3US4XBSWKQSQG",
+  },
+  {
+    teacher: "Berger",
+    room: "Fourth Grade · Community",
+    url: "https://www.amazon.com/hz/wishlist/dl/invite/AQICAHild4Vpadjqcz7bdgUf6Qu6-OaRt7P_FJRNNbyMlg-OQwGsa7tyQzAJK72lKJdJyFMvAAAAkTCBjgYJKoZIhvcNAQcGoIGAMH4CAQAweQYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzSpdovF9Nz3FWyDhsCARCATINCboarNQf0AeLYLBXUwHbAHR2n29-Kc846He4n2T22TI1Xaj_8Zs6qJQN8x2BPnN-8t1gWBipbl3eopqG46xEnvB4hfXxJzjWqyCU",
   },
   {
     // ONE list for both teachers' rooms, like the Kindergarten Juntos
