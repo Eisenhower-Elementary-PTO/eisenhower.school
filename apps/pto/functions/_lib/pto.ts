@@ -329,6 +329,11 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://www.amazon.com/hz/wishlist/ls/1F72WLD9OP2N6",
   },
   {
+    teacher: "Tisdell",
+    room: "First Grade · Community",
+    url: "https://www.amazon.com/registries/gl/guest-view/1N8BI6MSOR9N6",
+  },
+  {
     teacher: "Shrestha",
     room: "Second Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/G7WPGDCLRKLU",
