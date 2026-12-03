@@ -71,3 +71,29 @@ describe("renderPacketHtml", () => {
     expect(html).toContain("&lt;b&gt;Shrestha&lt;/b&gt;");
   });
 });
+
+import { decodePacketLink, encodePacketLink, MAX_PACKET_COPIES } from "@sd/shared";
+
+describe("packet link", () => {
+  const list = {
+    rooms: [
+      { id: "a", name: "Gr 2 - Shrestha", room: "Rm 12", copies: 24 },
+      { id: "b", name: "Kindergarten ñ 日本", room: "", copies: 0 },
+    ],
+    officeCopies: 5,
+  };
+  it("round-trips (UTF-8, zero rows dropped)", () => {
+    const out = decodePacketLink(encodePacketLink(list));
+    expect(out?.rooms.map((r) => [r.name, r.room, r.copies])).toEqual([["Gr 2 - Shrestha", "Rm 12", 24]]);
+    expect(out?.officeCopies).toBe(5);
+  });
+  it("refuses junk, empty and oversized packets", () => {
+    expect(decodePacketLink(null)).toBeNull();
+    expect(decodePacketLink("!!!")).toBeNull();
+    expect(decodePacketLink("e30")).toBeNull(); // {} — nothing to print
+    expect(decodePacketLink("x".repeat(9000))).toBeNull();
+    const big = { rooms: Array.from({ length: 20 }, (_, i) => ({ id: `r${i}`, name: `R${i}`, room: "", copies: 100 })), officeCopies: 0 };
+    expect(packetTotalCopies(big)).toBeGreaterThan(MAX_PACKET_COPIES);
+    expect(decodePacketLink(encodePacketLink(big))).toBeNull();
+  });
+});

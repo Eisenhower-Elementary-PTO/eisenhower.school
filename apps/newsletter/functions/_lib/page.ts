@@ -21,8 +21,16 @@
 // Translating them means giving these functions a locale of their own — worth
 // doing, but a larger change than duplicating two lines.
 
-import { formatIssueDate, NEWSLETTER_WEB_CSS, PTO_URL, renderNewsletterIssuePageHtml, SOURCE_URL } from "@sd/shared";
-import type { NewsletterIssuePageDTO } from "@sd/shared";
+import {
+  formatIssueDate,
+  NEWSLETTER_WEB_CSS,
+  PACKET_CSS,
+  PTO_URL,
+  renderNewsletterIssuePageHtml,
+  renderPacketHtml,
+  SOURCE_URL,
+} from "@sd/shared";
+import type { NewsletterIssuePageDTO, NewsletterPrintRoomsDTO } from "@sd/shared";
 
 export interface PagesEnv {
   /** Origin of the API Worker, e.g. https://api-directory.eisenhower.school. */
@@ -258,6 +266,10 @@ export interface IssuePageOptions {
    *  the token pages also set. Required rather than defaulted for that reason:
    *  a fifth issue-page route has to state its answer, and "" is a decision. */
   issueUrl: string;
+  /** When set, the page is the classroom print packet (invariant 36): the one
+   *  rendering of the issue repeated per copy with divider sheets. Its list
+   *  came from the request's own URL, never from storage. */
+  packet?: NewsletterPrintRoomsDTO;
 }
 
 /** Load one issue and render it as a whole document, or as a 404.
@@ -297,7 +309,7 @@ export async function renderIssuePage(
   // "Draft" to a reader means "not public yet" — a page an editor published
   // without mailing it is the real thing, and must not wear the banner.
   const isDraft = issue.publishedAt === null;
-  const body = renderNewsletterIssuePageHtml({
+  const issueHtml = renderNewsletterIssuePageHtml({
     branding,
     title: issue.title,
     subtitle: issue.subtitle,
@@ -323,6 +335,8 @@ export async function renderIssuePage(
     shortSlug: issue.slug ?? "",
   });
 
+  const body = opts.packet ? renderPacketHtml(issueHtml, opts.packet) : issueHtml;
+
   // Counted: the public page of a published issue, and nothing else. `issueUrl`
   // is non-"" on exactly one route (/n/:slug — see IssuePageOptions); the print
   // twin and both token routes stay dark, so a review link's reads never land
@@ -335,7 +349,7 @@ export async function renderIssuePage(
       description: issue.subtitle ?? issue.excerpt,
       canonical: opts.canonical,
       accentColor: branding.accentColor,
-      css: NEWSLETTER_WEB_CSS,
+      css: opts.packet ? `${NEWSLETTER_WEB_CSS}\n${PACKET_CSS}` : NEWSLETTER_WEB_CSS,
       image: branding.logoUrl,
       // Exactly one of these four pages is meant to be indexed: the plain,
       // cacheable page of a sent issue. A print view is a second rendering of a

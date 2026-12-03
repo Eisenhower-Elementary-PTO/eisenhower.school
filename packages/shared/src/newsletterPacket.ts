@@ -154,3 +154,82 @@ export function renderPacketHtml(issueHtml: string, p: NewsletterPrintRoomsDTO):
     })
     .join("");
 }
+
+// ---- The shareable link -----------------------------------------------------
+//
+// A public page that prints the packet needs the room list, and the standing
+// list is the editors' (invariant 36: room names are teachers' names, and
+// there is deliberately no public read of it). So the LINK carries the list:
+// whoever an editor sends it to can print exactly that packet, and nobody can
+// read the stored list by guessing a URL. The Function that serves it never
+// touches the API for rooms — it decodes what the URL says, through
+// `coercePrintRooms` and the same caps the editor's dialog enforces.
+
+/** Longest `p` value the decoder will look at. 100 rooms at full label length
+ *  is ~17 KB of JSON; real lists are a tenth of that, and an edge URL has to
+ *  fit in ~16 KB anyway. */
+export const MAX_PACKET_LINK_LENGTH = 8000;
+
+// This package compiles without the DOM lib; these globals exist in the
+// browser, Workers and Node alike, so declare just what is used.
+declare function btoa(s: string): string;
+declare function atob(s: string): string;
+declare class TextEncoder { encode(s: string): Uint8Array }
+declare class TextDecoder {
+  constructor(label?: string, opts?: { fatal?: boolean });
+  decode(b: Uint8Array): string;
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(s: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9_-]*$/.test(s)) return null;
+  try {
+    const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(bin as unknown as ArrayLike<string>, (c: string) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+/** The list as the `p` query value: `[[name, room, copies], …, officeCopies]`
+ *  → JSON → UTF-8 → base64url. Compact on purpose (ids are not carried). */
+export function encodePacketLink(p: NewsletterPrintRoomsDTO): string {
+  const rows = p.rooms
+    .filter((r) => r.copies > 0)
+    .map((r) => [r.name, r.room, r.copies] as const);
+  return toBase64Url(new TextEncoder().encode(JSON.stringify({ r: rows, o: p.officeCopies })));
+}
+
+/** `p` → a packet, or null for anything malformed, empty or over the print
+ *  job's ceiling. Never throws: it reads a stranger's query string. */
+export function decodePacketLink(raw: string | null | undefined): NewsletterPrintRoomsDTO | null {
+  if (!raw || raw.length > MAX_PACKET_LINK_LENGTH) return null;
+  const bytes = fromBase64Url(raw);
+  if (!bytes) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  const o = parsed as { r?: unknown; o?: unknown };
+  const rows = Array.isArray(o.r) ? o.r : [];
+  let n = 0;
+  const packet = coercePrintRooms(
+    {
+      rooms: rows.map((row) =>
+        Array.isArray(row) ? { name: row[0], room: row[1], copies: row[2] } : null,
+      ),
+      officeCopies: o.o,
+    },
+    () => `link-${++n}`,
+  );
+  const total = packetTotalCopies(packet);
+  return total > 0 && total <= MAX_PACKET_COPIES ? packet : null;
+}

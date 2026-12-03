@@ -35,6 +35,7 @@ import {
   formatIssueDate,
   issueSlug,
   MAX_COPIES_PER_ROOM,
+  encodePacketLink,
   MAX_PACKET_COPIES,
   packetTotalCopies,
   renderNewsletterIssuePageHtml,
@@ -97,13 +98,18 @@ interface Draft {
  *  office's general copies. Saved on "Print" so the next issue starts from it
  *  (invariant 36). */
 function ClassroomPrintSheet({
+  slug,
   onClose,
   onPrint,
 }: {
+  /** The issue's public slug, or null while it is unpublished (the public
+   *  print page resolves only a published issue). */
+  slug: string | null;
   onClose: () => void;
   onPrint: () => void;
 }) {
   const [data, setData] = useState<NewsletterPrintRoomsDTO | null>(null);
+  const [copied, setCopied] = useState<"done" | "shown" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -144,6 +150,22 @@ function ClassroomPrintSheet({
     } catch (err) {
       setError(errorMessage(err, "Couldn't save the classroom list."));
       setBusy(false);
+    }
+  }
+
+  // The shareable page: the list rides in the link itself (encodePacketLink),
+  // so what is shared is exactly what is on screen, saved or not.
+  const shareUrl =
+    slug && data && total > 0 && !tooMany
+      ? `${window.location.origin}/n/${encodeURIComponent(slug)}/classrooms?p=${encodePacketLink(data)}`
+      : null;
+  async function copyLink() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied("done");
+    } catch {
+      setCopied("shown");
     }
   }
 
@@ -201,6 +223,21 @@ function ClassroomPrintSheet({
           <Btn block onClick={() => void save(true)} disabled={busy || data === null || total === 0 || tooMany}>
             {busy ? "Saving…" : "Save and print"}
           </Btn>
+          {slug && (
+            <button className="sd-btn sd-btn-ghost" onClick={() => void copyLink()} disabled={!shareUrl}>
+              {copied === "done" ? "Link copied" : "Copy public print link"}
+            </button>
+          )}
+          {copied === "shown" && shareUrl && (
+            <input className="sd-input" readOnly value={shareUrl} aria-label="Public print link"
+              onFocus={(e) => e.currentTarget.select()} />
+          )}
+          {slug && (
+            <p className="sd-meta" style={{ margin: "0 0 4px" }}>
+              Anyone with the link can print this list of classrooms (no login), so it
+              names the rooms you see here. Change the list and copy it again.
+            </p>
+          )}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
             <button className="sd-btn sd-btn-ghost" onClick={() => void save(false)} disabled={busy || data === null || tooMany}>
               Save list only
@@ -1223,6 +1260,7 @@ export function IssueEditor() {
       )}
       {sheet === "classrooms" && (
         <ClassroomPrintSheet
+          slug={issue.publishedAt ? issue.slug : null}
           onClose={() => setSheet(null)}
           onPrint={() => {
             setSheet(null);
