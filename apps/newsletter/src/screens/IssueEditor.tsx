@@ -99,14 +99,9 @@ interface Draft {
 function ClassroomPrintSheet({
   onClose,
   onPrint,
-  pages,
-  fits,
 }: {
   onClose: () => void;
   onPrint: () => void;
-  /** The composer's estimate of this issue's printed length, if measured. */
-  pages: number | null;
-  fits: boolean | null;
 }) {
   const [data, setData] = useState<NewsletterPrintRoomsDTO | null>(null);
   const [busy, setBusy] = useState(false);
@@ -132,10 +127,6 @@ function ClassroomPrintSheet({
 
   const total = data ? packetTotalCopies(data) : 0;
   const tooMany = total > MAX_PACKET_COPIES;
-  // Hard block (invariant 36): a copy is ONE sheet, front and back. `fits` is
-  // the composer's own verdict; null (not yet measured) doesn't block here —
-  // the packet page re-measures and refuses on its own.
-  const tooLong = fits === false;
 
   function patch(i: number, change: Partial<NewsletterPrintRoomDTO>) {
     setData((d) => d && { ...d, rooms: d.rooms.map((r, j) => (j === i ? { ...r, ...change } : r)) });
@@ -168,12 +159,6 @@ function ClassroomPrintSheet({
           saved and reused for the next issue. Print double-sided, flipping on the long
           edge: each copy is one sheet, front and back.
         </p>
-        {pages !== null && fits === false && (
-          <p className="sd-meta" style={{ color: "var(--warn)", fontWeight: 600 }}>
-            This issue runs ≈{pages.toFixed(1)} pages. Copies must fit one sheet, front and back
-            ({TARGET_PRINT_PAGES} pages), so printing is off until it's shortened.
-          </p>
-        )}
         {data === null ? (
           <p className="sd-meta">{error ?? "Loading…"}</p>
         ) : (
@@ -213,7 +198,7 @@ function ClassroomPrintSheet({
         )}
         {error && data !== null && <p className="sd-meta" style={{ color: "var(--warn)" }}>{error}</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 10 }}>
-          <Btn block onClick={() => void save(true)} disabled={busy || data === null || total === 0 || tooMany || tooLong}>
+          <Btn block onClick={() => void save(true)} disabled={busy || data === null || total === 0 || tooMany}>
             {busy ? "Saving…" : "Save and print"}
           </Btn>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -1238,8 +1223,6 @@ export function IssueEditor() {
       )}
       {sheet === "classrooms" && (
         <ClassroomPrintSheet
-          pages={printEst?.pages ?? null}
-          fits={printEst?.fits ?? null}
           onClose={() => setSheet(null)}
           onPrint={() => {
             setSheet(null);

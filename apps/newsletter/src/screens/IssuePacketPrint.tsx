@@ -20,7 +20,6 @@ import {
   renderPacketHtml,
 } from "@sd/shared";
 import { api, errorMessage } from "../lib/api.js";
-import { TARGET_PRINT_PAGES, usePrintEstimate } from "../lib/printEstimate.js";
 import { build } from "./IssuePrint.js";
 
 const IMAGE_WAIT_MS = 15_000;
@@ -61,14 +60,8 @@ export function IssuePacketPrint() {
     };
   }, [id]);
 
-  // Hard block: a copy must be one sheet, front and back. The SAME measurement
-  // the composer's page chip uses, run on the SAME html, so the two can't
-  // disagree; nothing is rendered (and no dialog opens) until it has answered.
-  const est = usePrintEstimate(issueHtml);
   const html =
-    issueHtml !== null && rooms !== null && est !== null && est.fits
-      ? renderPacketHtml(issueHtml, rooms)
-      : null;
+    issueHtml !== null && rooms !== null ? renderPacketHtml(issueHtml, rooms) : null;
 
   // Same wait as IssuePrint, over the DISTINCT images: the copies share URLs,
   // so the first few downloads settle all of them.
@@ -102,15 +95,6 @@ export function IssuePacketPrint() {
   }, [html]);
 
   if (error) return <p style={{ padding: 24, fontFamily: "system-ui" }}>{error}</p>;
-  if (est !== null && !est.fits) {
-    return (
-      <p style={{ padding: 24, fontFamily: "system-ui" }}>
-        This issue runs ≈{est.pages.toFixed(1)} pages. A classroom copy has to fit one sheet, front
-        and back ({TARGET_PRINT_PAGES} pages), so nothing was printed. Shorten the issue (the editor's
-        “Tighten to fit” can help) and try again.
-      </p>
-    );
-  }
   if (html === null) return <p style={{ padding: 24, fontFamily: "system-ui" }}>Preparing…</p>;
 
   return (

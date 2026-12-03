@@ -1262,7 +1262,7 @@ Worker, sharing one session:
    the issue ONCE through `build` (invariant 9) and `renderPacketHtml`
    (`packages/shared/src/newsletterPacket.ts`) repeats that markup per copy,
    with a full-page divider sheet (plus a blank back, so the next copy starts on a new sheet) (room name, number, copy count) before each
-   classroom's stack and the front office's last. **One copy is one sheet, front and back** (`TARGET_PRINT_PAGES` = 2; each copy is held to two pages' height; **an issue whose `usePrintEstimate` says it doesn't fit is a HARD BLOCK** — the dialog disables "Save and print" and the packet page re-measures the same html and refuses to render or open the dialog, so a stale tab or bookmark can't print a three-page copy). The PDF is the browser's
+   classroom's stack and the front office's last. **One copy is one sheet, front and back** (`TARGET_PRINT_PAGES` = 2; the composer's page chip warns when an issue runs over, but nothing blocks printing — the editor checks the fit themselves). The PDF is the browser's
    "Save as PDF" (invariant 16) — no renderer. The standing list
    (`{rooms[], officeCopies}`) is its own `setting` row,
    `newsletter_print_rooms`, NOT a field of `newsletter_settings`: that blob
