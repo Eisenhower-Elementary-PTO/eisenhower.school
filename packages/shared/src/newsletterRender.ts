@@ -212,6 +212,8 @@ const ALLOWED_BLOCKS = new Set([
   "blockquote",
   "horizontalRule",
   "hardBreak",
+  // A forced page break on paper; no attributes, nothing on screen or in email.
+  "pageBreak",
   "image",
   "table",
   "tableRow",
@@ -457,6 +459,7 @@ function sanitizeBlock(
     }
     case "horizontalRule":
     case "hardBreak":
+    case "pageBreak":
       return { type };
     default:
       return { type, content: children };
@@ -1210,6 +1213,12 @@ function renderVisibleNode(node: NewsletterNode, ctx: Ctx): string {
       return `<hr${attr(ctx, "nl-hr", `border:0;border-top:1px solid ${RULE};margin:26px 0`)} />`;
     case "hardBreak":
       return "<br />";
+    case "pageBreak":
+      // Paper only. Email clients have no pages, so nothing is emitted there;
+      // on the web page the div is hidden (NEWSLETTER_WEB_CSS) and
+      // NEWSLETTER_PRINT_RULES gives it its break, which the composer's page
+      // estimate also applies because it measures with those same rules.
+      return ctx.mode === "email" ? "" : `<div${attr(ctx, "nl-page-break", "")}></div>`;
     case "image": {
       const a = (node.attrs ?? {}) as {
         src?: string;
@@ -1905,6 +1914,8 @@ export const NEWSLETTER_PRINT_RULES = `
      NEWSLETTER_PRINT_RULES, the composer's page estimate excludes screen-only
      blocks and counts print-only ones without knowing the feature exists. */
   .nl-screen-only{display:none}
+  /* An author-placed page break: a zero-height block that ends the page. */
+  .nl-page-break{display:block;height:0;margin:0;padding:0;break-after:page;page-break-after:always}
   .nl-print-only{display:contents}
   .nl-title{font-size:26px}
   .nl-p,.nl-ul,.nl-ol{font-size:10.5pt;line-height:1.24}
@@ -1971,6 +1982,7 @@ a{color:var(--nl-accent,${DEFAULT_ACCENT})}
 .nl-fs-large{font-size:${NEWSLETTER_FONT_SIZES.large}em}
 .nl-quote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--nl-accent,${DEFAULT_ACCENT});color:${MUTED};font-style:italic}
 .nl-hr{border:0;border-top:1px solid ${RULE};margin:26px 0}
+.nl-page-break{display:none}
 .nl-img{display:block;max-width:100%;height:auto;border-radius:8px;margin:0 0 18px}
 /* Floated images: text wraps beside them, on screen and on paper alike. The
    geometry matches the email's inline form (renderNode's image case). */

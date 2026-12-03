@@ -1,7 +1,7 @@
 // A table's `tight` flag removes the gap below it so stacked tables read as
 // one block. Boolean only: anything else is dropped on write.
 import { describe, expect, it } from "vitest";
-import { renderNewsletterBodyHtml, sanitizeNewsletterDoc, NEWSLETTER_WEB_CSS } from "@sd/shared";
+import { renderNewsletterBodyHtml, sanitizeNewsletterDoc, NEWSLETTER_PRINT_RULES, NEWSLETTER_WEB_CSS } from "@sd/shared";
 import type { NewsletterNode } from "@sd/shared";
 
 const cell: NewsletterNode = {
@@ -63,5 +63,18 @@ describe("table tight flag", () => {
     expect(render(fc, "email")).toContain("padding:4px 6px 4px 0;");
     expect(render(f, "web")).toContain("nl-table-flush");
     expect(NEWSLETTER_WEB_CSS).toContain(".nl-table-flush .nl-td{padding-left:0}");
+  });
+
+  it("pageBreak survives the sanitizer, vanishes from email, ends the page on paper", () => {
+    const d = sanitizeNewsletterDoc(doc(
+      { type: "paragraph", content: [{ type: "text", text: "a" }] },
+      { type: "pageBreak", attrs: { onclick: "x" }, content: [{ type: "text", text: "no" }] } as NewsletterNode,
+      { type: "paragraph", content: [{ type: "text", text: "b" }] },
+    ))!;
+    expect(d.content![1]).toEqual({ type: "pageBreak" });
+    expect(render(d, "email")).not.toContain("nl-page-break");
+    expect(render(d, "web")).toContain('<div class="nl-page-break"></div>');
+    expect(NEWSLETTER_WEB_CSS).toContain(".nl-page-break{display:none}");
+    expect(NEWSLETTER_PRINT_RULES).toMatch(/\.nl-page-break\{[^}]*break-after:page/);
   });
 });

@@ -86,7 +86,18 @@ function proseHeightPx(doc: Document): number {
 
 function measure(doc: Document): PrintEstimate {
   const pageHeight = NEWSLETTER_PRINT_PAGE.contentHeightIn * PX_PER_IN;
-  const total = doc.documentElement.scrollHeight;
+  // A forced page break (.nl-page-break, ends the page under the print rules
+  // this document carries) pushes everything after it to the next page's top,
+  // which a continuous height can't see. Walk the breaks in order, adding the
+  // blank space each one leaves at the foot of its page.
+  let shift = 0;
+  const win = doc.defaultView;
+  const scrollTop = win ? win.scrollY : 0;
+  for (const el of doc.querySelectorAll(".nl-page-break")) {
+    const y = el.getBoundingClientRect().top + scrollTop + shift;
+    shift += Math.max(0, Math.ceil(y / pageHeight - 1e-3) * pageHeight - y);
+  }
+  const total = doc.documentElement.scrollHeight + shift;
   const pages = total / pageHeight;
   const budget = TARGET_PRINT_PAGES * pageHeight * (1 - PAGE_SAFETY);
   const overflow = total - budget;

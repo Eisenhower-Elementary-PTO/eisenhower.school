@@ -151,6 +151,27 @@
   line-height: 1.5;
 }
 .nlx-editor .ProseMirror .nlx-table-tight table { margin-bottom: 0; }
+/* A page break: print-only, so it shows as a labelled dashed rule. */
+.nlx-editor .ProseMirror [data-page-break] {
+  position: relative;
+  height: 0;
+  margin: 22px 0;
+  border-top: 2px dashed var(--line);
+}
+.nlx-editor .ProseMirror [data-page-break]::after {
+  content: "Page break (print only)";
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 8px;
+  background: var(--paper);
+  color: var(--ink-3);
+  font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.nlx-editor .ProseMirror [data-page-break].ProseMirror-selectednode { border-top-color: var(--blue); }
 .nlx-editor .ProseMirror .nlx-pad-compact th,
 .nlx-editor .ProseMirror .nlx-pad-compact td { padding: 4px 6px; }
 .nlx-editor .ProseMirror .nlx-pad-none th,
