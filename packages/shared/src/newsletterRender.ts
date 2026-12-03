@@ -361,6 +361,15 @@ function sanitizeNode(raw: unknown, path: string): NewsletterNode | NewsletterNo
     const pv = (node.attrs as Record<string, unknown> | undefined)?.printVisibility;
     if (isNewsletterPrintVisibility(pv)) out.attrs = { ...out.attrs, printVisibility: pv };
   }
+  // `tight` on a paragraph: a small gap after it instead of the full one, for
+  // a line that belongs with the next ("When: …" above "Where: …"). Boolean
+  // only, top-level only (the same reasoning as printVisibility: a cell's or
+  // list item's paragraph renders through unwrap shortcuts that ignore it).
+  if (out && !Array.isArray(out) && type === "paragraph" && /^\d+\.\d+$/.test(path)) {
+    if ((node.attrs as Record<string, unknown> | undefined)?.tight === true) {
+      out.attrs = { ...out.attrs, tight: true };
+    }
+  }
   return out;
 }
 
@@ -1183,7 +1192,8 @@ function renderVisibleNode(node: NewsletterNode, ctx: Ctx): string {
       const { inner, col } = qrBlock(ctx, () => renderChildren(node.content, ctx));
       // An empty paragraph is deliberate vertical space in the editor; keep it.
       if (!inner) return `<p${attr(ctx, "nl-p", "margin:0 0 16px;height:8px")}></p>`;
-      return `<p${attr(ctx, "nl-p", `margin:0 0 16px;font-size:14px;line-height:1.32;color:${INK};font-family:${FONT}`)}>${col}${inner}</p>`;
+      const tight = (node.attrs as Record<string, unknown> | undefined)?.tight === true;
+      return `<p${attr(ctx, tight ? "nl-p nl-p-tight" : "nl-p", `margin:0 0 ${tight ? 4 : 16}px;font-size:14px;line-height:1.32;color:${INK};font-family:${FONT}`)}>${col}${inner}</p>`;
     }
     case "heading": {
       const level = (node.attrs as { level?: number } | undefined)?.level ?? 2;
@@ -1973,6 +1983,7 @@ a{color:var(--nl-accent,${DEFAULT_ACCENT})}
 .nl-date{margin:10px 0 0;font-size:13px;color:${MUTED}}
 .nl-body{margin-top:26px}
 .nl-p{margin:0 0 16px;font-size:15px;line-height:1.36}
+.nl-p-tight{margin-bottom:4px}
 .nl-h1{margin:0 0 12px;font-size:26px;line-height:1.3;font-weight:700}
 .nl-h2{margin:28px 0 12px;font-size:21px;line-height:1.3;font-weight:700}
 .nl-h3{margin:28px 0 12px;font-size:17px;line-height:1.3;font-weight:700}

@@ -151,6 +151,8 @@
   line-height: 1.5;
 }
 .nlx-editor .ProseMirror .nlx-table-tight table { margin-bottom: 0; }
+/* A paragraph flagged tight: a small gap below (the renderer's 4px). */
+.nlx-editor .ProseMirror > p[data-tight] { margin-bottom: 4px; }
 /* A page break: print-only, so it shows as a labelled dashed rule. */
 .nlx-editor .ProseMirror [data-page-break] {
   position: relative;

@@ -77,4 +77,23 @@ describe("table tight flag", () => {
     expect(NEWSLETTER_WEB_CSS).toContain(".nl-page-break{display:none}");
     expect(NEWSLETTER_PRINT_RULES).toMatch(/\.nl-page-break\{[^}]*break-after:page/);
   });
+
+  it("paragraph tight: boolean, top-level only, 4px gap", () => {
+    const para = (attrs?: Record<string, unknown>): NewsletterNode => ({
+      type: "paragraph",
+      attrs,
+      content: [{ type: "text", text: "When" }],
+    });
+    const d = sanitizeNewsletterDoc(doc(para({ tight: true }), para({ tight: "yes" }), para()))!;
+    expect(d.content![0]!.attrs).toEqual({ tight: true });
+    expect(d.content![1]!.attrs).toBeUndefined();
+    expect(render(d, "email")).toContain("margin:0 0 4px;");
+    expect(render(d, "web")).toContain('class="nl-p nl-p-tight"');
+    expect(NEWSLETTER_WEB_CSS).toContain(".nl-p-tight{margin-bottom:4px}");
+    const nested = sanitizeNewsletterDoc(doc({
+      type: "blockquote",
+      content: [para({ tight: true })],
+    }))!;
+    expect(JSON.stringify(nested)).not.toContain("tight");
+  });
 });

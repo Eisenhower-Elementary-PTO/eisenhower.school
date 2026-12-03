@@ -37,6 +37,7 @@ import {
   normalizeTableWidths,
 } from "./tableWidths.js";
 import { PageBreak } from "./PageBreak.js";
+import { ParagraphTight, paragraphIsTight, toggleParagraphTight } from "./ParagraphTight.js";
 import { NodeSelection } from "@tiptap/pm/state";
 import {
   isNewsletterFontSize,
@@ -244,6 +245,8 @@ function Toolbar({ editor }: { editor: TipTapEditor }) {
         onClick={() =>
           editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
         } />
+      <ToolButton label="Tight after" active={paragraphIsTight(editor)}
+        onClick={() => toggleParagraphTight(editor)} />
       <ToolButton label="Page break"
         onClick={() => editor.chain().focus().insertPageBreak().run()} />
       <ToolButton icon="calendar" label="Upcoming events"
@@ -365,6 +368,7 @@ export function Editor({
         Placeholder.configure({ placeholder: "Write the newsletter…" }),
         PrintVisibility,
         PageBreak,
+        ParagraphTight,
         EventsBlock.configure({ accentColor, timeZone, calendarUrl }),
       ],
       content,
