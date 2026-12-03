@@ -365,6 +365,11 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     room: "Fifth Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/2T0VSMICAY0EX",
   },
+  {
+    teacher: "Sorenson",
+    room: "Music",
+    url: "https://www.amazon.com/hz/wishlist/ls/8WM9QFN6SVQO",
+  },
 ];
 
 /** The Family Assistance Request Form — the Resource Center's own Google Form,
