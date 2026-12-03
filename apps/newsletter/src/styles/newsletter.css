@@ -155,6 +155,8 @@
 .nlx-editor .ProseMirror .nlx-pad-compact td { padding: 4px 6px; }
 .nlx-editor .ProseMirror .nlx-pad-none th,
 .nlx-editor .ProseMirror .nlx-pad-none td { padding: 0; }
+.nlx-editor .ProseMirror .nlx-flush-left th,
+.nlx-editor .ProseMirror .nlx-flush-left td { padding-left: 0; }
 .nlx-editor .ProseMirror th,
 .nlx-editor .ProseMirror td {
   border: 1px dashed var(--line);

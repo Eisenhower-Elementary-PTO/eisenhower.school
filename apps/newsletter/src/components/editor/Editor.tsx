@@ -32,6 +32,7 @@ import {
   clearColumnWidths,
   cycleTablePadding,
   tablePaddingOf,
+  toggleFlushLeft,
   toggleTightTable,
   normalizeTableWidths,
 } from "./tableWidths.js";
@@ -282,6 +283,8 @@ function Toolbar({ editor }: { editor: TipTapEditor }) {
           <ToolButton label={`Padding: ${PADDING_LABEL[tablePaddingOf(editor)]}`}
             active={tablePaddingOf(editor) !== "normal"}
             onClick={() => cycleTablePadding(editor)} />
+          <ToolButton label="No left pad" active={editor.getAttributes("table").flushLeft === true}
+            onClick={() => toggleFlushLeft(editor)} />
           <ToolButton label="Auto widths" onClick={() => clearColumnWidths(editor)} />
           <ToolButton icon="x" label="Delete table"
             onClick={() => editor.chain().focus().deleteTable().run()} />

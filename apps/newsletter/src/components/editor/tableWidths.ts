@@ -76,6 +76,11 @@ export const TightTable = Table.extend({
               : null,
         renderHTML: () => ({}),
       },
+      flushLeft: {
+        default: false,
+        parseHTML: (el: HTMLElement): boolean => el.classList.contains("nl-table-flush"),
+        renderHTML: () => ({}),
+      },
     };
   },
   addProseMirrorPlugins() {
@@ -89,6 +94,7 @@ export const TightTable = Table.extend({
               if (node.type.name === "table") {
                 const cls = [
                   node.attrs.tight === true ? "nlx-table-tight" : "",
+                  node.attrs.flushLeft === true ? "nlx-flush-left" : "",
                   node.attrs.padding === "compact" || node.attrs.padding === "none"
                     ? `nlx-pad-${node.attrs.padding}`
                     : "",
@@ -120,6 +126,12 @@ export function cycleTablePadding(editor: Editor): void {
   const i = PADDING_CYCLE.indexOf(cur === "normal" ? null : cur);
   const next = PADDING_CYCLE[(i + 1) % PADDING_CYCLE.length];
   editor.chain().focus().updateAttributes("table", { padding: next }).run();
+}
+
+/** Toolbar "No left pad": flip the flag on the table around the selection. */
+export function toggleFlushLeft(editor: Editor): void {
+  const on = editor.getAttributes("table").flushLeft === true;
+  editor.chain().focus().updateAttributes("table", { flushLeft: !on }).run();
 }
 
 /** Toolbar "Tight below": flip the flag on the table around the selection. */

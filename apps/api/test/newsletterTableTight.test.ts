@@ -50,4 +50,18 @@ describe("table tight flag", () => {
     expect(render(c, "web")).toContain("nl-table-pad-compact");
     expect(NEWSLETTER_WEB_CSS).toContain(".nl-table-pad-none .nl-td{padding:0}");
   });
+
+  it("flushLeft is boolean true only and zeroes just the left padding", () => {
+    for (const bad of ["true", 1, "0"]) {
+      const out = sanitizeNewsletterDoc(doc(table({ flushLeft: bad })))!;
+      expect(out.content![0]!.attrs).toBeUndefined();
+    }
+    const f = sanitizeNewsletterDoc(doc(table({ flushLeft: true })))!;
+    expect(f.content![0]!.attrs).toEqual({ flushLeft: true });
+    expect(render(f, "email")).toContain("padding:8px 10px 8px 0;");
+    const fc = sanitizeNewsletterDoc(doc(table({ flushLeft: true, padding: "compact" })))!;
+    expect(render(fc, "email")).toContain("padding:4px 6px 4px 0;");
+    expect(render(f, "web")).toContain("nl-table-flush");
+    expect(NEWSLETTER_WEB_CSS).toContain(".nl-table-flush .nl-td{padding-left:0}");
+  });
 });
