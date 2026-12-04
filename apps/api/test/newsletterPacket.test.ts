@@ -107,6 +107,12 @@ describe("packetGroups", () => {
     expect(gradeOfRoomName("Kindergarten AM").key).toBe("K");
     expect(gradeOfRoomName("K - Ruiz").key).toBe("K");
     expect(gradeOfRoomName("Library").key).toBe("~");
+    expect(gradeOfRoomName("5-CS - Rebecca Skiba").key).toBe("5");
+    expect(gradeOfRoomName("K-J - Juan Guajardo (JuanRo)").key).toBe("K");
+    expect(gradeOfRoomName("K-1 LTL - Grace Randall").key).toBe("K");
+    expect(gradeOfRoomName("2-5 LTL - Adrienne Johnson").key).toBe("2");
+    expect(gradeOfRoomName("Pre-k xx - Ryan Bour").key).toBe("0");
+    expect(gradeOfRoomName("Pre-k CS - Erin Forse").key).toBe("0");
     const r = (name: string, copies: number) => ({ id: name, name, room: "", copies });
     const gs = packetGroups({
       rooms: [r("Gr 2 - A", 20), r("Library", 3), r("Kindergarten AM", 10), r("Gr 2 - B", 22), r("Gr 1 - C", 0), r("Gr 4 - D", 24), r("Gr 5 - E", 25)],

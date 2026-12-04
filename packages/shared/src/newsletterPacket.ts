@@ -251,6 +251,13 @@ export interface PacketGroup {
 
 /** "Gr 2 - Shrestha" → { key: "2", label: "Grade 2" }; kindergarten → "K". */
 export function gradeOfRoomName(name: string): { key: string; label: string } {
+  // The school's own style leads with the grade: "5-CS - Name", "K-J - Name",
+  // "Pre-k xx - Name", and spans like "K-1 LTL" / "2-5 LTL" (the FIRST grade
+  // places it).
+  if (/^\s*pre-?\s*k\b/i.test(name)) return { key: "0", label: "Pre-K" };
+  if (/^\s*k(?![a-z])/i.test(name)) return { key: "K", label: "Kindergarten" };
+  const lead = /^\s*(\d{1,2})(?!\d)/.exec(name);
+  if (lead) return { key: String(Number(lead[1])), label: `Grade ${Number(lead[1])}` };
   const g = /\b(?:gr|grade)\.?\s*(\d{1,2})\b/i.exec(name);
   if (g) return { key: String(Number(g[1])), label: `Grade ${Number(g[1])}` };
   if (/\bkindergarten\b|(^|[\s·-])k(\s|$|·|-)/i.test(name)) return { key: "K", label: "Kindergarten" };
