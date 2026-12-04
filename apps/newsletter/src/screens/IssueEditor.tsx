@@ -110,13 +110,6 @@ function ClassroomPrintSheet({
   const [copied, setCopied] = useState<{ key: string; how: "done" | "shown" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const [added, setAdded] = useState(0);
-
-  // A new row lands at the end of the scrolling list: bring it into view.
-  useEffect(() => {
-    if (added && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [added]);
 
   useEffect(() => {
     let alive = true;
@@ -176,35 +169,27 @@ function ClassroomPrintSheet({
         <h2 className="sd-h2" style={{ marginBottom: 4 }}>Print for classrooms</h2>
         <p className="sd-lead" style={{ fontSize: 14, marginBottom: 14 }}>
           One print job with every copy, stacked by classroom. Each stack starts with a
-          labelled divider sheet to pull out before handing the pile over. The list is
-          saved and reused for the next issue. Print double-sided, flipping on the long
+          labelled divider sheet to pull out before handing the pile over. Classrooms come from the directory; set how many copies each gets. Counts
+          are saved and reused for the next issue. Print double-sided, flipping on the long
           edge: each copy is one sheet, front and back.
         </p>
         {data === null ? (
           <p className="sd-meta">{error ?? "Loading…"}</p>
         ) : (
           <>
-            <div className="nlx-pr-list" ref={list}>
+            <div className="nlx-pr-list">
               {data.rooms.map((r, i) => (
                 <div key={r.id} className="nlx-pr-row">
-                  <input className="sd-input" placeholder="Classroom" aria-label="Classroom name"
-                    value={r.name} onChange={(e) => patch(i, { name: e.target.value })} />
-                  <input className="sd-input" placeholder="Room" aria-label="Room number"
-                    value={r.room} onChange={(e) => patch(i, { room: e.target.value })} />
+                  <span className="nlx-pr-name" title={r.name}>{r.name}</span>
+                  <span className="sd-meta">{r.room}</span>
                   <input className="sd-input" type="number" min={0} max={MAX_COPIES_PER_ROOM} inputMode="numeric"
-                    aria-label="Copies" value={r.copies}
+                    aria-label={`Copies for ${r.name}`} value={r.copies}
                     onChange={(e) => patch(i, { copies: num(e.target.value) })} />
-                  <button className="sd-btn sd-btn-ghost" aria-label={`Remove ${r.name || r.room}`}
-                    onClick={() => setData({ ...data, rooms: data.rooms.filter((_, j) => j !== i) })}>×</button>
                 </div>
               ))}
-              <button className="sd-btn sd-btn-ghost sd-btn-sm" style={{ alignSelf: "flex-start", flex: "0 0 auto" }}
-                onClick={() => {
-                  setData({ ...data, rooms: [...data.rooms, { id: `new-${Date.now()}-${data.rooms.length}`, name: "", room: "", copies: 25 }] });
-                  setAdded((n) => n + 1);
-                }}>
-                + Add classroom
-              </button>
+              {data.rooms.length === 0 && (
+                <p className="sd-meta">No classrooms in the directory yet.</p>
+              )}
             </div>
             <p className="sd-meta" style={{ margin: "6px 0 0", color: tooMany ? "var(--warn)" : undefined }}>
               {total} {total === 1 ? "copy" : "copies"} in all

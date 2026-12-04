@@ -98,7 +98,7 @@ describe("packet link", () => {
   });
 });
 
-import { gradeOfRoomName, packetGroups } from "@sd/shared";
+import { gradeOfRoomName, packetGroups, printRoomsFromDirectory } from "@sd/shared";
 
 describe("packetGroups", () => {
   it("reads the grade by shape and cuts three jobs: Pre-K/K/other, 1-2, 3-5", () => {
@@ -123,5 +123,29 @@ describe("packetGroups", () => {
     ]);
     // Front-office copies are no longer a group.
     expect(gs.reduce((n, g) => n + g.copies, 0)).toBe(104);
+  });
+});
+
+describe("printRoomsFromDirectory", () => {
+  const g = (id: string, name: string) => ({ id, name });
+  it("lists the directory's rooms, ordered, with counts by id and nothing else", () => {
+    const out = printRoomsFromDirectory(
+      [
+        g("a", "Grade 2 · Juntos · Pam Shrestha · Rm 322"),
+        g("b", "Pre-K · Community School · Erin Forse · Rm 203"),
+        g("c", "Kindergarten · XinXing · Donghong Wang · Rm 120"),
+        g("d", "Grade 10 · Weird"),
+      ],
+      { rooms: [{ id: "a", name: "x", room: "", copies: 23 }, { id: "gone", name: "Old", room: "", copies: 9 }], officeCopies: 4 },
+    );
+    expect(out.rooms.map((r) => [r.id, r.name, r.room, r.copies])).toEqual([
+      ["b", "Pre-K - Erin Forse", "Rm 203", 0],
+      ["c", "K - Donghong Wang", "Rm 120", 0],
+      ["a", "Gr 2 - Pam Shrestha", "Rm 322", 23],
+      ["d", "Gr 10 - Weird", "", 0],
+    ]);
+    expect(out.officeCopies).toBe(0);
+    const gs = packetGroups({ rooms: out.rooms.map((r) => ({ ...r, copies: r.copies || 1 })), officeCopies: 0 });
+    expect(gs.map((x) => x.label)).toEqual(["Pre-K / K / other", "1st / 2nd", "3rd / 4th / 5th"]);
   });
 });

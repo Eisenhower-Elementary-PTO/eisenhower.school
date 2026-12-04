@@ -71,6 +71,40 @@ export function coercePrintRooms(raw: unknown, mint: () => string): NewsletterPr
   return { rooms, officeCopies: count(r.officeCopies) };
 }
 
+/** The directory's classroom groups ("Grade 2 · Juntos · Pam Shrestha · Rm 322")
+ *  as print rows: the LIST is the directory's, the COUNTS are what the editors
+ *  typed (stored by group id). A group with no saved count prints 0 until
+ *  someone sets one; a stored row whose group is gone is dropped. Names are
+ *  read by shape, not position, like `shortClassroomName` (invariant 18). */
+export function printRoomsFromDirectory(
+  groups: { id: string; name: string }[],
+  stored: NewsletterPrintRoomsDTO,
+): NewsletterPrintRoomsDTO {
+  const saved = new Map(stored.rooms.map((r) => [r.id, r.copies]));
+  const rooms = groups.map((g) => {
+    const segs = g.name.split("·").map((x) => x.trim()).filter(Boolean);
+    const roomIdx = segs.findIndex((x) => /\b(?:rm|room)\b/i.test(x) && /\d/.test(x));
+    const room = roomIdx >= 0 ? segs[roomIdx]! : "";
+    const gradeSeg = segs.find((x) => /^pre-?\s*k\b|kindergarten|\bgrade\b/i.test(x)) ?? "";
+    const grade = /^pre-?\s*k\b/i.test(gradeSeg)
+      ? "Pre-K"
+      : /kindergarten/i.test(gradeSeg)
+        ? "K"
+        : /\bgrade\s*(\d{1,2})\b/i.test(gradeSeg)
+          ? `Gr ${/\bgrade\s*(\d{1,2})\b/i.exec(gradeSeg)![1]}`
+          : "";
+    const teacher = roomIdx > 0 ? segs[roomIdx - 1]! : (segs.at(-1) ?? g.name);
+    const name = label(grade && teacher && !/^pre-?\s*k\b|kindergarten|\bgrade\b/i.test(teacher) ? `${grade} - ${teacher}` : g.name);
+    return { id: g.id, name, room: label(room), copies: saved.get(g.id) ?? 0 };
+  });
+  const order = (k: string) => (k === "~" ? 99 : k === "K" ? 0 : Number(k) || -1); // Pre-K (key "0") first
+  rooms.sort(
+    (x, y) =>
+      order(gradeOfRoomName(x.name).key) - order(gradeOfRoomName(y.name).key) || x.name.localeCompare(y.name),
+  );
+  return { rooms, officeCopies: 0 };
+}
+
 export function packetTotalCopies(p: NewsletterPrintRoomsDTO): number {
   return p.rooms.reduce((sum, r) => sum + r.copies, 0) + p.officeCopies;
 }

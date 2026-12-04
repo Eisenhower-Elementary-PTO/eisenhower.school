@@ -1263,8 +1263,11 @@ Worker, sharing one session:
    (`packages/shared/src/newsletterPacket.ts`) repeats that markup per copy,
    with a full-page divider sheet (plus a blank back, so the next copy starts on a new sheet) (room name, number, copy count) before each
    classroom's stack and the front office's last. **One copy is one sheet, front and back** (`TARGET_PRINT_PAGES` = 2; the composer's page chip warns when an issue runs over, but nothing blocks printing — the editor checks the fit themselves). The PDF is the browser's
-   "Save as PDF" (invariant 16) — no renderer. The standing list
-   (`{rooms[], officeCopies}`) is its own `setting` row,
+   "Save as PDF" (invariant 16) — no renderer. The ROOMS are the directory's classroom groups
+   (`printRoomsFromDirectory`, read live; a room added or removed there appears
+   here); the editors type only the COPY COUNTS, stored by group id, and a PUT
+   can't rename, add or drop a room. The standing counts
+   (`{rooms[], officeCopies}`; the front-office count is retired, always 0) are its own `setting` row,
    `newsletter_print_rooms`, NOT a field of `newsletter_settings`: that blob
    is admin-write, and the people who print are editors, so
    `GET/PUT /newsletter/print-rooms` sit behind `requireEditor`

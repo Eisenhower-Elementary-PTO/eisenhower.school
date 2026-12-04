@@ -41,6 +41,7 @@ import type {
 } from "@sd/shared";
 import {
   coercePrintRooms,
+  printRoomsFromDirectory,
   issueSlug,
   MAX_PACKET_COPIES,
   packetTotalCopies,
@@ -520,13 +521,27 @@ newsletter.get("/metrics", async (c) => {
  *  system admins only, and the people who print the packet are the editors. */
 const PRINT_ROOMS_KEY = "newsletter_print_rooms";
 
-async function readPrintRooms(env: HonoEnv["Bindings"]) {
+async function readStoredPrintRooms(env: HonoEnv["Bindings"]) {
   const stored = await getSetting(env, PRINT_ROOMS_KEY);
   try {
     return coercePrintRooms(stored ? JSON.parse(stored) : null, ulid);
   } catch {
     return coercePrintRooms(null, ulid);
   }
+}
+
+/** The list is the directory's classrooms; the stored blob supplies only the
+ *  copy counts, by group id. */
+async function directoryClassrooms(env: HonoEnv["Bindings"]) {
+  const { results } = await env.DB.prepare("SELECT id, name FROM grp WHERE kind = 'classroom'").all<{
+    id: string;
+    name: string;
+  }>();
+  return results ?? [];
+}
+
+async function readPrintRooms(env: HonoEnv["Bindings"]) {
+  return printRoomsFromDirectory(await directoryClassrooms(env), await readStoredPrintRooms(env));
 }
 
 /** GET /newsletter/print-rooms — the standing classroom list (invariant 36). */
@@ -542,7 +557,12 @@ newsletter.put("/print-rooms", async (c) => {
   const auth = await requireEditor(c);
   if (!auth) return c.json({ error: "forbidden" }, 403);
   const body = await c.req.json().catch(() => null);
-  const next = coercePrintRooms(body, ulid);
+  // Only counts are the client's to set: names, rooms and the set of rooms
+  // come from the directory, so a stale tab can't resurrect a removed room.
+  const next = printRoomsFromDirectory(
+    await directoryClassrooms(c.env),
+    coercePrintRooms(body, ulid),
+  );
   const total = packetTotalCopies(next);
   if (total > MAX_PACKET_COPIES) {
     return c.json(
