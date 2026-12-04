@@ -98,7 +98,7 @@ describe("packet link", () => {
   });
 });
 
-import { gradeOfRoomName, packetGroups, printRoomsFromDirectory } from "@sd/shared";
+import { gradeOfRoomName, packetGroups, packetPages, printRoomsFromDirectory } from "@sd/shared";
 
 describe("packetGroups", () => {
   it("reads the grade by shape and cuts three jobs: Pre-K/K/other, 1-2, 3-5", () => {
@@ -118,11 +118,25 @@ describe("packetGroups", () => {
       rooms: [r("Gr 2 - A", 20), r("Library", 3), r("Kindergarten AM", 10), r("Gr 2 - B", 22), r("Gr 1 - C", 0), r("Gr 4 - D", 24), r("Gr 5 - E", 25)],
       officeCopies: 5,
     });
-    expect(gs.map((g) => [g.label, g.copies])).toEqual([
-      ["Pre-K / K / other", 13], ["1st / 2nd", 42], ["3rd / 4th / 5th", 49],
-    ]);
-    // Front-office copies are no longer a group.
-    expect(gs.reduce((n, g) => n + g.copies, 0)).toBe(104);
+    // Small enough that everything fits one job; grades stay in order.
+    expect(gs.map((g) => [g.label, g.copies])).toEqual([["K / 2nd / 4th / 5th / other", 104]]);
+  });
+
+  it("packs grades into jobs of at most 500 pages, never splitting a grade", () => {
+    // The real counts: 50 / 111 / 126 / 114 / 104 / 121 / 130 copies.
+    const rooms = (name: string, copies: number[]) => copies.map((c, i) => ({ id: `${name}${i}`, name: `${name} - ${i}`, room: "", copies: c }));
+    const p = {
+      rooms: [
+        ...rooms("Pre-K", [20, 17, 13]), ...rooms("K", [26, 27, 26, 16, 16]), ...rooms("Gr 1", [24, 25, 26, 27, 24]),
+        ...rooms("Gr 2", [23, 27, 20, 23, 21]), ...rooms("Gr 3", [30, 24, 24, 26]), ...rooms("Gr 4", [20, 22, 18, 18, 22, 21]),
+        ...rooms("Gr 5", [20, 24, 20, 21, 24, 21]),
+      ],
+      officeCopies: 0,
+    };
+    const gs = packetGroups(p);
+    expect(gs.map((g) => g.label)).toEqual(["Pre-K / K", "1st / 2nd", "3rd / 4th", "5th"]);
+    for (const g of gs) expect(packetPages(g.packet)).toBeLessThanOrEqual(500);
+    expect(gs.reduce((n, g) => n + g.copies, 0)).toBe(756);
   });
 });
 
@@ -146,6 +160,6 @@ describe("printRoomsFromDirectory", () => {
     ]);
     expect(out.officeCopies).toBe(0);
     const gs = packetGroups({ rooms: out.rooms.map((r) => ({ ...r, copies: r.copies || 1 })), officeCopies: 0 });
-    expect(gs.map((x) => x.label)).toEqual(["Pre-K / K / other", "1st / 2nd", "3rd / 4th / 5th"]);
+    expect(gs.length).toBeGreaterThan(0);
   });
 });

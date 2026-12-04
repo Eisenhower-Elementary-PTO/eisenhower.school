@@ -1281,10 +1281,11 @@ Worker, sharing one session:
    `decodePacketLink`) — the standing list stays editors-only with no public
    read, so a link names exactly the rooms it prints (teachers' names ride in
    the URL: `htmlPrivate`, noindex, no-referrer). Sent issues only (the API
-   gate), same caps through `coercePrintRooms`. The dialog hands out THREE links
-   (`packetGroups`: Pre-K / K / unparsed, 1st / 2nd, 3rd / 4th / 5th; grade read
-   by shape from the free-text name) because one all-rooms job is ~1,000 pages
-   and some browsers can't save it.
+   gate), same caps through `coercePrintRooms`. The dialog hands out one link per JOB
+   (`packetGroups`: grades, read by shape from the room name, packed in order
+   while a job stays within `MAX_PACKET_PAGES` = 500 PDF pages — 2 per copy,
+   2 per divider; a grade is never split) because one all-rooms job is far too
+   large and some browsers can't save it.
    `test/newsletterPacket.test.ts`.
 
 37. **Printed QR codes encode SHORT links, and the redirect can only reach what

@@ -298,29 +298,53 @@ export function gradeOfRoomName(name: string): { key: string; label: string } {
   return { key: "~", label: "Other rooms" };
 }
 
-/** The three print jobs: Pre-K / K / anything the grade can't be read from,
- *  1st / 2nd, and 3rd / 4th / 5th. Zero-copy rooms are skipped; every room
- *  lands in exactly one job, so nothing is dropped from the set. */
-const PACKET_BANDS: { key: string; label: string; has: (grade: string) => boolean }[] = [
-  { key: "a", label: "Pre-K / K / other", has: (g) => g === "K" || g === "~" || Number(g) < 1 },
-  { key: "b", label: "1st / 2nd", has: (g) => g === "1" || g === "2" },
-  { key: "c", label: "3rd / 4th / 5th", has: (g) => Number(g) >= 3 },
-];
+/** One print job's page ceiling: a long PDF is slow to build and some browsers
+ *  won't save it. */
+export const MAX_PACKET_PAGES = 500;
 
+/** PDF pages a packet prints: each copy is a sheet front and back (2), and each
+ *  room's divider is a sheet plus its blank back (2). Zero-copy rooms print
+ *  nothing. */
+export function packetPages(p: NewsletterPrintRoomsDTO): number {
+  let pages = 0;
+  for (const r of p.rooms) if (r.copies > 0) pages += r.copies * 2 + 2;
+  return pages;
+}
+
+const GRADE_WORD: Record<string, string> = {
+  "0": "Pre-K", K: "K", "1": "1st", "2": "2nd", "3": "3rd", "4": "4th", "5": "5th", "~": "other",
+};
+const gradeWord = (k: string) => GRADE_WORD[k] ?? `${k}th`;
+
+/** The print jobs: grades in order (Pre-K, K, 1 … 5, then rooms whose grade
+ *  can't be read), packed together while a job stays within MAX_PACKET_PAGES.
+ *  A grade is never split, and one that is over the ceiling alone gets its own
+ *  job. Recomputed from the counts, so a change re-cuts the jobs. Zero-copy
+ *  rooms are skipped; every room lands in exactly one job. */
 export function packetGroups(p: NewsletterPrintRoomsDTO): PacketGroup[] {
-  const out: PacketGroup[] = PACKET_BANDS.map((b) => ({
-    key: b.key,
-    label: b.label,
-    packet: { rooms: [], officeCopies: 0 },
-    copies: 0,
-  }));
+  const order = (k: string) => (k === "~" ? 99 : k === "K" ? 0.5 : Number(k));
+  const byGrade = new Map<string, NewsletterPrintRoomDTO[]>();
   for (const r of p.rooms) {
     if (r.copies <= 0) continue;
-    const grade = gradeOfRoomName(r.name || r.room).key;
-    const i = PACKET_BANDS.findIndex((b) => b.has(grade));
-    const g = out[i < 0 ? 0 : i]!;
-    g.packet.rooms.push(r);
-    g.copies += r.copies;
+    const k = gradeOfRoomName(r.name || r.room).key;
+    byGrade.set(k, [...(byGrade.get(k) ?? []), r]);
   }
-  return out.filter((g) => g.copies > 0);
+  const grades = [...byGrade.keys()].sort((a, b) => order(a) - order(b));
+  const jobs: { keys: string[]; rooms: NewsletterPrintRoomDTO[] }[] = [];
+  for (const k of grades) {
+    const rooms = byGrade.get(k)!;
+    const last = jobs[jobs.length - 1];
+    if (last && packetPages({ rooms: [...last.rooms, ...rooms], officeCopies: 0 }) <= MAX_PACKET_PAGES) {
+      last.keys.push(k);
+      last.rooms.push(...rooms);
+    } else {
+      jobs.push({ keys: [k], rooms: [...rooms] });
+    }
+  }
+  return jobs.map((j) => ({
+    key: j.keys.join("-"),
+    label: j.keys.map(gradeWord).join(" / "),
+    packet: { rooms: j.rooms, officeCopies: 0 },
+    copies: j.rooms.reduce((n, r) => n + r.copies, 0),
+  }));
 }

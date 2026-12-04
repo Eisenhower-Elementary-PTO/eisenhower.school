@@ -202,7 +202,7 @@ function ClassroomPrintSheet({
           {slug && groups.length > 0 && (
             <>
               <p className="sd-meta" style={{ margin: "8px 0 2px" }}>
-                Public print links, in three PDFs (Pre-K / K / other, 1st / 2nd, 3rd / 4th / 5th). Anyone
+                Public print links, one PDF per group of grades, each kept to 500 pages or fewer. Anyone
                 with a link can print those rooms, no login, and it names them. Change
                 the list and copy again.
               </p>
