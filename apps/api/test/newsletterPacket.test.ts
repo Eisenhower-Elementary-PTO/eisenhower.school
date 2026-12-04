@@ -101,7 +101,7 @@ describe("packet link", () => {
 import { gradeOfRoomName, packetGroups } from "@sd/shared";
 
 describe("packetGroups", () => {
-  it("reads the grade by shape and orders K, 1.., other, office", () => {
+  it("reads the grade by shape and cuts three jobs: Pre-K/K/other, 1-2, 3-5", () => {
     expect(gradeOfRoomName("Gr 2 - Shrestha").key).toBe("2");
     expect(gradeOfRoomName("Grade 10 · Juntos · Rm 322").key).toBe("10");
     expect(gradeOfRoomName("Kindergarten AM").key).toBe("K");
@@ -109,11 +109,13 @@ describe("packetGroups", () => {
     expect(gradeOfRoomName("Library").key).toBe("~");
     const r = (name: string, copies: number) => ({ id: name, name, room: "", copies });
     const gs = packetGroups({
-      rooms: [r("Gr 2 - A", 20), r("Library", 3), r("Kindergarten AM", 10), r("Gr 2 - B", 22), r("Gr 1 - C", 0)],
+      rooms: [r("Gr 2 - A", 20), r("Library", 3), r("Kindergarten AM", 10), r("Gr 2 - B", 22), r("Gr 1 - C", 0), r("Gr 4 - D", 24), r("Gr 5 - E", 25)],
       officeCopies: 5,
     });
     expect(gs.map((g) => [g.label, g.copies])).toEqual([
-      ["Kindergarten", 10], ["Grade 2", 42], ["Other rooms", 3], ["Front office", 5],
+      ["Pre-K / K / other", 13], ["1st / 2nd", 42], ["3rd / 4th / 5th", 49],
     ]);
+    // Front-office copies are no longer a group.
+    expect(gs.reduce((n, g) => n + g.copies, 0)).toBe(104);
   });
 });

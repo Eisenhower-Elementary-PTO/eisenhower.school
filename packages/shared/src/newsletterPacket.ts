@@ -257,27 +257,29 @@ export function gradeOfRoomName(name: string): { key: string; label: string } {
   return { key: "~", label: "Other rooms" };
 }
 
-/** The packet cut into per-grade packets (K, 1, 2 … , other), then the front
- *  office. Zero-copy rooms are skipped; every copy lands in exactly one group. */
+/** The three print jobs: Pre-K / K / anything the grade can't be read from,
+ *  1st / 2nd, and 3rd / 4th / 5th. Zero-copy rooms are skipped; every room
+ *  lands in exactly one job, so nothing is dropped from the set. */
+const PACKET_BANDS: { key: string; label: string; has: (grade: string) => boolean }[] = [
+  { key: "a", label: "Pre-K / K / other", has: (g) => g === "K" || g === "~" || Number(g) < 1 },
+  { key: "b", label: "1st / 2nd", has: (g) => g === "1" || g === "2" },
+  { key: "c", label: "3rd / 4th / 5th", has: (g) => Number(g) >= 3 },
+];
+
 export function packetGroups(p: NewsletterPrintRoomsDTO): PacketGroup[] {
-  const by = new Map<string, PacketGroup>();
+  const out: PacketGroup[] = PACKET_BANDS.map((b) => ({
+    key: b.key,
+    label: b.label,
+    packet: { rooms: [], officeCopies: 0 },
+    copies: 0,
+  }));
   for (const r of p.rooms) {
     if (r.copies <= 0) continue;
-    const { key, label } = gradeOfRoomName(r.name || r.room);
-    let g = by.get(key);
-    if (!g) by.set(key, (g = { key, label, packet: { rooms: [], officeCopies: 0 }, copies: 0 }));
+    const grade = gradeOfRoomName(r.name || r.room).key;
+    const i = PACKET_BANDS.findIndex((b) => b.has(grade));
+    const g = out[i < 0 ? 0 : i]!;
     g.packet.rooms.push(r);
     g.copies += r.copies;
   }
-  const order = (k: string) => (k === "K" ? -1 : k === "~" ? 99 : Number(k));
-  const out = [...by.values()].sort((a, b) => order(a.key) - order(b.key));
-  if (p.officeCopies > 0) {
-    out.push({
-      key: "office",
-      label: "Front office",
-      packet: { rooms: [], officeCopies: p.officeCopies },
-      copies: p.officeCopies,
-    });
-  }
-  return out;
+  return out.filter((g) => g.copies > 0);
 }
