@@ -95,19 +95,16 @@ interface Draft {
   content: NewsletterNode;
 }
 
-/** The classroom print list: room name, room number, copies, plus the front
- *  office's general copies. Saved on "Print" so the next issue starts from it
+/** The classroom print list: room name, room number and copies. Saved on "Save" so the next issue starts from it
  *  (invariant 36). */
 function ClassroomPrintSheet({
   slug,
   onClose,
-  onPrint,
 }: {
   /** The issue's public slug, or null while it is unpublished (the public
    *  print page resolves only a published issue). */
   slug: string | null;
   onClose: () => void;
-  onPrint: () => void;
 }) {
   const [data, setData] = useState<NewsletterPrintRoomsDTO | null>(null);
   const [copied, setCopied] = useState<{ key: string; how: "done" | "shown" } | null>(null);
@@ -125,7 +122,9 @@ function ClassroomPrintSheet({
     let alive = true;
     api
       .printRooms()
-      .then((r) => alive && setData(r.printRooms))
+      // The front office option is gone (the editor prints the PDF again for
+      // extras), so a count saved earlier is dropped rather than carried.
+      .then((r) => alive && setData({ ...r.printRooms, officeCopies: 0 }))
       .catch((err) => alive && setError(errorMessage(err, "Couldn't load the classroom list.")));
     return () => {
       alive = false;
@@ -140,14 +139,13 @@ function ClassroomPrintSheet({
   }
   const num = (v: string) => Math.min(Math.max(parseInt(v, 10) || 0, 0), MAX_COPIES_PER_ROOM);
 
-  async function save(thenPrint: boolean) {
+  async function save() {
     if (!data) return;
     setBusy(true);
     setError(null);
     try {
       await api.savePrintRooms(data);
-      if (thenPrint) onPrint();
-      else onClose();
+      onClose();
     } catch (err) {
       setError(errorMessage(err, "Couldn't save the classroom list."));
       setBusy(false);
@@ -208,11 +206,6 @@ function ClassroomPrintSheet({
                 + Add classroom
               </button>
             </div>
-            <label className="nlx-pr-office">
-              <span className="sd-label">Front office (general copies)</span>
-              <input className="sd-input" type="number" min={0} max={MAX_COPIES_PER_ROOM} inputMode="numeric"
-                value={data.officeCopies} onChange={(e) => setData({ ...data, officeCopies: num(e.target.value) })} />
-            </label>
             <p className="sd-meta" style={{ margin: "6px 0 0", color: tooMany ? "var(--warn)" : undefined }}>
               {total} {total === 1 ? "copy" : "copies"} in all
               {tooMany ? `. One print job holds at most ${MAX_PACKET_COPIES}.` : "."}
@@ -221,9 +214,6 @@ function ClassroomPrintSheet({
         )}
         {error && data !== null && <p className="sd-meta" style={{ color: "var(--warn)" }}>{error}</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 10 }}>
-          <Btn block onClick={() => void save(true)} disabled={busy || data === null || total === 0 || tooMany}>
-            {busy ? "Saving…" : "Save and print"}
-          </Btn>
           {slug && groups.length > 0 && (
             <>
               <p className="sd-meta" style={{ margin: "8px 0 2px" }}>
@@ -248,8 +238,8 @@ function ClassroomPrintSheet({
             </>
           )}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <button className="sd-btn sd-btn-ghost" onClick={() => void save(false)} disabled={busy || data === null || tooMany}>
-              Save list only
+            <button className="sd-btn sd-btn-primary" onClick={() => void save()} disabled={busy || data === null || tooMany}>
+              {busy ? "Saving…" : "Save"}
             </button>
             <button className="sd-btn sd-btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
           </div>
@@ -1271,10 +1261,6 @@ export function IssueEditor() {
         <ClassroomPrintSheet
           slug={issue.publishedAt ? issue.slug : null}
           onClose={() => setSheet(null)}
-          onPrint={() => {
-            setSheet(null);
-            window.open(`/admin/issues/${id}/print-packet`, "_blank", "noopener");
-          }}
         />
       )}
       {sheet === "test" && <TestSendSheet onClose={() => setSheet(null)} onSend={testSend} />}
