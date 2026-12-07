@@ -334,6 +334,11 @@ export const TEACHER_WISHLISTS: TeacherWishlist[] = [
     url: "https://www.amazon.com/registries/gl/guest-view/1N8BI6MSOR9N6",
   },
   {
+    teacher: "Wang",
+    room: "First Grade · XinXing",
+    url: "https://docs.google.com/document/d/1qKcUFcUNVkWRXFcIFX9SkucXqC_3F8LPmadn1akiNqo/edit",
+  },
+  {
     teacher: "Shrestha",
     room: "Second Grade · Juntos",
     url: "https://www.amazon.com/hz/wishlist/ls/G7WPGDCLRKLU",
