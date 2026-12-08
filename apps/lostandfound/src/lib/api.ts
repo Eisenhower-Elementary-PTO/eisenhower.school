@@ -21,6 +21,7 @@ import type {
   LfClaimInput,
   LfItemPatch,
   LfPublicItemDTO,
+  LfPublicStatusDTO,
   LfPublicListDTO,
   LfReturnMethod,
   LfSettingsDTO,
@@ -128,6 +129,7 @@ export const api = {
     return request<LfPublicListDTO>(`/lostfound-public/items${qs ? `?${qs}` : ""}`);
   },
   item: (id: string) => request<LfPublicItemDTO>(`/lostfound-public/items/${encodeURIComponent(id)}`),
+  status: () => request<LfPublicStatusDTO>("/lostfound-public/status"),
   claim: (id: string, body: LfClaimInput) =>
     request<{ ok: true }>(`/lostfound-public/items/${encodeURIComponent(id)}/claims`, post(body)),
 
@@ -206,6 +208,8 @@ export const api = {
   groups: () => request<{ groups: { id: string; name: string; memberCount: number }[] }>("/lostfound/groups"),
   setGroup: (groupId: string | null) => request<LfAccessDTO>("/lostfound/settings", put({ groupId })),
   settings: () => request<LfSettingsDTO>("/lostfound/settings"),
+  setClaimsOpen: (open: boolean) =>
+    request<{ claimsOpen: boolean }>("/lostfound/settings/claims-open", put({ open })),
   setClaimEmails: (emails: string[]) =>
     request<LfSettingsDTO>("/lostfound/settings/claim-emails", put({ emails })),
 };

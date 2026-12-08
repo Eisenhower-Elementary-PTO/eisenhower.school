@@ -2288,6 +2288,17 @@ export interface LfSettingsDTO {
    *  admin on the settings screen. The message names the item and links to the
    *  staff queue; claimant details stay behind the session (lib/email.ts). */
   claimNotifyEmails: string[];
+  /** Whether the public "Is this yours?" form is accepting claims. A system
+   *  admin turns it off when the shelf is being cleared or nobody can answer;
+   *  staff screens and claims already stored are untouched. */
+  claimsOpen: boolean;
+}
+
+/** GET /lostfound-public/status — the one public fact about the claim switch,
+ *  so the item page can say "claims are paused" instead of offering a form
+ *  that would be refused. Nothing per-item. */
+export interface LfPublicStatusDTO {
+  claimsOpen: boolean;
 }
 
 /** Most addresses `claimNotifyEmails` may hold — a notification list, not a
@@ -2589,6 +2600,9 @@ export type AuditAction =
    *  carries the count only — the addresses are readable from the setting, and
    *  an audit row is forever. */
   | "lostfound.claim_notify.configured"
+  /** A system admin paused or resumed public claims. `detail` is `{ open }`.
+   *  Slack-silent (FORMATTERS' default). */
+  | "lostfound.claims.configured"
   /** The bingo board changed (migration 0040) — a number toggled, or the game
    *  reset. One action for both: `detail` carries the counts, and a reset is
    *  legible as `marked` dropping to 0. One row per PUT, which is one tap
