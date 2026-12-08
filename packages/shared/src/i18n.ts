@@ -898,6 +898,7 @@ export interface Strings {
   lfPendingNote: string;
   lfClaimTitle: string;
   lfClaimLead: string;
+  lfClaimsClosed: string;
   lfClaimCta: string;
   lfClaimName: string;
   lfClaimContact: string;
@@ -1854,6 +1855,7 @@ const en: Strings = {
   lfPendingNote: "We're still writing a description for this item.",
   lfClaimTitle: "Is this yours?",
   lfClaimLead: "Tell the office and they'll set it aside for you.",
+  lfClaimsClosed: "Claims are paused right now. Please check back later or contact the school office.",
   lfClaimCta: "That's mine!",
   lfClaimName: "Your name",
   lfClaimContact: "Email or phone",
@@ -2729,6 +2731,7 @@ const es: Strings = {
   lfPendingNote: "Todavía estamos escribiendo la descripción de este objeto.",
   lfClaimTitle: "¿Es tuyo?",
   lfClaimLead: "Avísale a la oficina y te lo guardarán.",
+  lfClaimsClosed: "Las reclamaciones están en pausa. Vuelve a consultar más tarde o comunícate con la oficina de la escuela.",
   lfClaimCta: "¡Es mío!",
   lfClaimName: "Tu nombre",
   lfClaimContact: "Correo electrónico o teléfono",
@@ -3566,6 +3569,7 @@ const zh: Strings = {
   lfPendingNote: "我们还在为这件物品撰写描述。",
   lfClaimTitle: "这是你的吗？",
   lfClaimLead: "告诉学校办公室，他们会为你留着。",
+  lfClaimsClosed: "目前暂停认领。请稍后再来，或联系学校办公室。",
   lfClaimCta: "这是我的！",
   lfClaimName: "你的姓名",
   lfClaimContact: "电子邮箱或电话",
@@ -4499,6 +4503,7 @@ const so: Strings = {
   lfPendingNote: "Weli waxaan qoraynaa sharaxaadda alaabtan.",
   lfClaimTitle: "Ma adigaa leh?",
   lfClaimLead: "U sheeg xafiiska, waana kuu kaydin doonaan.",
+  lfClaimsClosed: "Codsiyada waa la hakiyay hadda. Fadlan dib u eeg ama la xiriir xafiiska iskuulka.",
   lfClaimCta: "Waa kayga!",
   lfClaimName: "Magacaaga",
   lfClaimContact: "Iimayl ama telefoon",

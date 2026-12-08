@@ -22,6 +22,7 @@ import {
   CLAIMS_PER_DAY_TOTAL,
   OPEN_CLAIMS_PER_ITEM,
   browse,
+  claimsOpen,
   cleanText,
   getItem,
   isListed,
@@ -63,6 +64,9 @@ lostFoundPublic.get("/items/:id", async (c) => {
   return c.json(publicItemOf(row, new URL(c.req.url).origin));
 });
 
+/** GET /lostfound-public/status — whether claims are being accepted. */
+lostFoundPublic.get("/status", async (c) => c.json({ claimsOpen: await claimsOpen(c.env) }));
+
 /** POST /lostfound-public/items/:id/claims { name, contact, message?, website? }
  *
  *  `{ ok: true }` for every outcome but one: a request missing a name or a
@@ -83,6 +87,11 @@ lostFoundPublic.post("/items/:id/claims", async (c) => {
   // notification answers in (migration 0044).
   const lang = lfClaimLocale(body?.lang);
   if (!name || contact.length < 3) return c.json({ error: "invalid" }, 400);
+
+  // An admin paused claims. Answered honestly (409), unlike the caps below: the
+  // switch is global and published at /status, so it discloses nothing, and a
+  // claimant told "ok" would wait for a call that is never coming.
+  if (!(await claimsOpen(c.env))) return c.json({ error: "claims_closed" }, 409);
 
   // A person never sees the `website` field; anything in it is a script.
   if (cleanText(body?.website, 200)) return c.json({ ok: true });

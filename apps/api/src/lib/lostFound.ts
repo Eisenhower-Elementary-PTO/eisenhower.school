@@ -57,6 +57,15 @@ export function lostFoundAccess(env: Env, auth: AuthContext): Promise<RosterAcce
  *  stored — a JSON array, written only by the system-admin settings route. */
 export const LOSTFOUND_CLAIM_NOTIFY_SETTING = "lostfound_claim_notify_emails";
 
+/** The `setting` key that pauses public claims: "1" = paused. Absent or empty
+ *  means open, so a fresh instance (and a cleared row) behaves as before. */
+export const LOSTFOUND_CLAIMS_PAUSED_SETTING = "lostfound_claims_paused";
+
+/** Are public claims being accepted? */
+export async function claimsOpen(env: Env): Promise<boolean> {
+  return (await getSetting(env, LOSTFOUND_CLAIMS_PAUSED_SETTING)) !== "1";
+}
+
 /** The stored value back as a list. Forgiving on read — the write side
  *  validates, but a hand-edited or legacy value must come back as "whatever
  *  addresses are recognisable", never as a throw on the claim path. */

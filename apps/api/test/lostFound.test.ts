@@ -302,7 +302,63 @@ describe("PUT /lostfound/settings/claim-emails", () => {
     const { env } = settingsEnv(JSON.stringify(["office@school.example"]));
     const res = await call(appWith(auth("01U_ADMIN", true)), "GET", "/lostfound/settings", undefined, env);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ claimNotifyEmails: ["office@school.example"] });
+    expect(await res.json()).toEqual({ claimNotifyEmails: ["office@school.example"], claimsOpen: true });
+  });
+});
+
+describe("PUT /lostfound/settings/claims-open", () => {
+  function envWith(paused: boolean) {
+    const writes: unknown[][] = [];
+    const env = {
+      DB: {
+        prepare: (sql: string) => ({
+          bind: (...args: unknown[]) => ({
+            async first() {
+              if (sql.includes("FROM setting")) return paused ? { value: "1" } : null;
+              throw new Error(`unhandled: ${sql}`);
+            },
+            async run() {
+              writes.push(args);
+              return { meta: { changes: 1 } };
+            },
+          }),
+        }),
+      },
+    } as unknown as HonoEnv["Bindings"];
+    return { env, writes };
+  }
+
+  async function put(body: unknown, paused: boolean, admin = true) {
+    const audit: AuditDraft[] = [];
+    const { env, writes } = envWith(paused);
+    const res = await call(appWith(auth("01U_ADMIN", admin), audit), "PUT", "/lostfound/settings/claims-open", body, env);
+    return { res, writes, audit };
+  }
+
+  it("pauses claims and audits the change", async () => {
+    const { res, writes, audit } = await put({ open: false }, false);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ claimsOpen: false });
+    expect(writes).toEqual([["lostfound_claims_paused", "1"]]);
+    expect(audit[0]!).toMatchObject({ action: "lostfound.claims.configured", detail: { open: false } });
+  });
+
+  it("resumes claims", async () => {
+    const { res, writes } = await put({ open: true }, true);
+    expect(await res.json()).toEqual({ claimsOpen: true });
+    expect(writes).toEqual([["lostfound_claims_paused", ""]]);
+  });
+
+  it("writes and logs nothing when the value is already what was asked", async () => {
+    const { res, writes, audit } = await put({ open: true }, false);
+    expect(res.status).toBe(200);
+    expect(writes).toEqual([]);
+    expect(audit).toEqual([]);
+  });
+
+  it("is system-admin only and refuses a non-boolean", async () => {
+    expect((await put({ open: false }, false, false)).res.status).toBe(403);
+    expect((await put({ open: "no" }, false)).res.status).toBe(400);
   });
 });
 
@@ -658,7 +714,7 @@ describe("returnedEverCount", () => {
  *  the notification setting, a log of every write, and every message the
  *  Cloudflare binding was handed (both its halves set, so `sendEmail` takes
  *  the binding rather than the dev console log). */
-function claimEnv(opts: { item?: LfItemRow | null; total?: number; mine?: number; open?: number; notify?: string[] }) {
+function claimEnv(opts: { item?: LfItemRow | null; total?: number; mine?: number; open?: number; notify?: string[]; paused?: boolean }) {
   const writes: string[] = [];
   const sent: Array<{ to: string; subject: string; text: string; html: string }> = [];
   const env = {
@@ -673,7 +729,10 @@ function claimEnv(opts: { item?: LfItemRow | null; total?: number; mine?: number
             async first() {
               if (sql.includes("FROM lf_item WHERE id")) return opts.item === undefined ? row() : opts.item;
               if (sql.includes("AS total")) return { total: opts.total ?? 0, mine: opts.mine ?? 0, open: opts.open ?? 0 };
-              if (sql.includes("FROM setting")) return opts.notify ? { value: JSON.stringify(opts.notify) } : null;
+              if (sql.includes("FROM setting")) {
+                if (args[0] === "lostfound_claims_paused") return opts.paused ? { value: "1" } : null;
+                return opts.notify ? { value: JSON.stringify(opts.notify) } : null;
+              }
               throw new Error(`claimEnv: unhandled: ${sql}`);
             },
             async run() {
@@ -734,6 +793,15 @@ describe("POST /lostfound-public/items/:id/claims", () => {
     expect(r.audit[0]!.action).toBe("lostfound.claim.created");
     // …and nowhere else: audit rows are forever, claims are swept.
     expect(JSON.stringify(r.audit[0])).not.toMatch(/Pat|example\.com|Milo|Shrestha|Dent/);
+  });
+
+  it("refuses with 409 and stores nothing while an admin has paused claims", async () => {
+    const r = await post(claim, { paused: true, notify: ["office@school.example"] });
+    expect(r.status).toBe(409);
+    expect(r.json).toEqual({ error: "claims_closed" });
+    expect(r.writes).toEqual([]);
+    expect(r.audit).toEqual([]);
+    expect(r.sent).toEqual([]);
   });
 
   it("mails each configured address — the item's title and the queue link, never the claimant", async () => {

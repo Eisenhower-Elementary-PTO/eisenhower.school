@@ -31,7 +31,9 @@ import { getSetting, normalizeEmail, setSetting } from "../lib/db.js";
 import { isEmail } from "../lib/newsletter.js";
 import { ulid } from "../lib/ids.js";
 import {
+  LOSTFOUND_CLAIMS_PAUSED_SETTING,
   LOSTFOUND_CLAIM_NOTIFY_SETTING,
+  claimsOpen,
   LOSTFOUND_GROUP_SETTING,
   MAX_PHOTO_BYTES,
   MAX_THUMB_BYTES,
@@ -160,7 +162,32 @@ lostFound.get(
     if (!requireAuth(c).isSystemAdmin) return c.json({ error: "forbidden" }, 403);
     return c.json({
       claimNotifyEmails: parseClaimNotifyEmails(await getSetting(c.env, LOSTFOUND_CLAIM_NOTIFY_SETTING)),
+      claimsOpen: await claimsOpen(c.env),
     });
+  }),
+);
+
+/** PUT /lostfound/settings/claims-open { open } — pause or resume public
+ *  claims. System admin only. Writes nothing and logs nothing when the value
+ *  is already what was asked (an append-only log isn't paddable by a re-tap). */
+lostFound.put(
+  "/settings/claims-open",
+  guarded(async (c) => {
+    if (!requireAuth(c).isSystemAdmin) return c.json({ error: "forbidden" }, 403);
+    const body = await c.req.json<{ open?: unknown }>().catch(() => null);
+    if (typeof body?.open !== "boolean") {
+      return c.json({ error: "invalid", message: "open must be true or false." }, 400);
+    }
+    if ((await claimsOpen(c.env)) !== body.open) {
+      await setSetting(c.env, LOSTFOUND_CLAIMS_PAUSED_SETTING, body.open ? "" : "1");
+      c.var.audit.push({
+        action: "lostfound.claims.configured",
+        entityKind: "setting",
+        entityId: LOSTFOUND_CLAIMS_PAUSED_SETTING,
+        detail: { open: body.open },
+      });
+    }
+    return c.json({ claimsOpen: body.open });
   }),
 );
 

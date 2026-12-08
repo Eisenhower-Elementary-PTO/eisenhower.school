@@ -146,6 +146,15 @@ function ClaimPanel({ itemId }: { itemId: string }) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(false);
+  // Fails open: if the status read fails the form shows, and the server still
+  // refuses a claim while paused.
+  const [claimsOpen, setClaimsOpen] = useState(true);
+  useEffect(() => {
+    void api
+      .status()
+      .then((s) => setClaimsOpen(s.claimsOpen))
+      .catch(() => undefined);
+  }, []);
 
   // Prefill, once the session question is answered — and not before, so the
   // two sources can't race. Signed in: the account email (it has already
@@ -195,7 +204,8 @@ function ClaimPanel({ itemId }: { itemId: string }) {
         });
       }
       setSent(true);
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) setClaimsOpen(false);
       setError(true);
     } finally {
       setBusy(false);
@@ -207,6 +217,15 @@ function ClaimPanel({ itemId }: { itemId: string }) {
       <section className="sd-card sd-card-pad" aria-live="polite">
         <h2 className="sd-h2">{t("lfClaimThanksTitle")}</h2>
         <p className="sd-lead" style={{ marginTop: 6 }}>{t("lfClaimThanksBody")}</p>
+      </section>
+    );
+  }
+
+  if (!claimsOpen) {
+    return (
+      <section className="sd-card sd-card-pad" aria-live="polite">
+        <h2 className="sd-h2">{t("lfClaimTitle")}</h2>
+        <p className="sd-meta" style={{ margin: "6px 0 0" }}>{t("lfClaimsClosed")}</p>
       </section>
     );
   }

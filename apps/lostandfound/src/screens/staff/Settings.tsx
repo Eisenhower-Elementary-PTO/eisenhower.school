@@ -123,7 +123,56 @@ function Body() {
         </Btn>
       )}
 
+      <ClaimSwitch />
+
       <ClaimNotifications />
+    </div>
+  );
+}
+
+/** Pause or resume public claims. Items stay browsable and claims already
+ *  received stay on the staff screens; only the public form is switched off. */
+function ClaimSwitch() {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void api
+      .settings()
+      .then((s) => setOpen(s.claimsOpen))
+      .catch(() => setOpen(null));
+  }, []);
+
+  const toggle = async () => {
+    if (open === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setOpen((await api.setClaimsOpen(!open)).claimsOpen);
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't save that."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={{ marginTop: 18 }}>
+      <h2 className="sd-h2" style={{ margin: 0 }}>
+        Public claims
+      </h2>
+      <p className="sd-lead" style={{ marginTop: 8 }}>
+        {open === false
+          ? "Claims are paused. Families can still browse items, but the claim form is replaced by a note. Claims already received stay in the queue."
+          : "Families can claim items from the public site. Pause claims to hide the form, for example while the shelf is being cleared out."}
+      </p>
+      {error && <div className="sd-meta" style={{ marginTop: 6, color: "var(--warn)" }}>{error}</div>}
+      <div className="sd-row" style={{ gap: 10, marginTop: 10 }}>
+        <Btn disabled={busy || open === null} onClick={() => void toggle()}>
+          {open === false ? "Resume claims" : "Pause claims"}
+        </Btn>
+      </div>
     </div>
   );
 }
