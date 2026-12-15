@@ -140,10 +140,16 @@ describe("an anonymous idea leaves no trace of its author", () => {
 
 describe("named ideas", () => {
   it("go live and are logged", async () => {
-    const { res, log, audit } = await call("POST", "/ideas", { body: "x" }, {});
+    const { res, log, audit } = await call("POST", "/ideas", { body: "x", signAs: "01ME" }, {});
     expect(res.status).toBe(201);
     expect(log[0]!.binds).toContain(MEMBER.userId);
     expect(audit.map((a) => a.action)).toEqual(["idea.posted"]);
+  });
+
+  it("cannot be posted unsigned", async () => {
+    const { res, log } = await call("POST", "/ideas", { body: "x" }, {});
+    expect(res.status).toBe(400);
+    expect(log).toEqual([]);
   });
 
   it("are signed only with one of the caller's own adults", async () => {
@@ -167,8 +173,8 @@ describe("named ideas", () => {
   });
 
   it("are limited per day and by length", async () => {
-    expect((await call("POST", "/ideas", { body: "x" }, { namedToday: 3 })).res.status).toBe(429);
-    expect((await call("POST", "/ideas", { body: "x".repeat(281) }, {})).res.status).toBe(400);
+    expect((await call("POST", "/ideas", { body: "x", signAs: "01ME" }, { namedToday: 3 })).res.status).toBe(429);
+    expect((await call("POST", "/ideas", { body: "x".repeat(281), signAs: "01ME" }, {})).res.status).toBe(400);
   });
 });
 

@@ -17,7 +17,7 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
   const [text, setText] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const { me } = useSession();
-  // "" is "a member"; undefined means not chosen yet, so the default applies.
+  // "" means no name chosen; undefined means untouched, so the default applies.
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const signAs = picked ?? access?.defaultSignerId ?? "";
   const [busy, setBusy] = useState(false);
@@ -67,6 +67,7 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
         </label>
       )}
       {anonymous && <div className="id-notice">{t("ideasAnonNote")}</div>}
+      {!anonymous && access?.signers.length === 0 && <div className="id-notice warn">{t("ideasNeedName")}</div>}
       {error && <div className="id-notice warn">{error}</div>}
       {sent && <div className="id-notice">{t("ideasPending")}</div>}
       <div className="id-row">
@@ -76,14 +77,14 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
           <label className="sd-meta id-sign">
             <span>{t("ideasSignAs")}</span>
             <select className="sd-input" value={signAs} onChange={(e) => setPicked(e.target.value)}>
-              <option value="">{t("ideasAMember")}</option>
+              <option value="" disabled>{t("ideasChooseName")}</option>
               {access?.signers.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
             </select>
           </label>
         )}
-        <Btn type="submit" disabled={busy || length === 0 || length > IDEA_MAX_LENGTH}>{t("ideasShare")}</Btn>
+        <Btn type="submit" disabled={busy || length === 0 || length > IDEA_MAX_LENGTH || (!anonymous && !signAs)}>{t("ideasShare")}</Btn>
       </div>
     </form>
   );

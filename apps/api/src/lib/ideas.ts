@@ -306,10 +306,12 @@ export async function createIdea(
     }
   }
 
-  // A signature is one of the caller's own adults or nothing; never for 'staff'.
+  // A named idea carries one of the caller's own adults: leaving it off would
+  // be anonymous posting by another door. An anonymous one takes none.
   let signAs: string | null = null;
-  if (!anonymous && input.signAs) {
-    signAs = String(input.signAs);
+  if (!anonymous) {
+    signAs = input.signAs ? String(input.signAs) : "";
+    if (!signAs) throw new IdeaError("Choose the name to post under.", 400, "name_required");
     if (!(await signersOf(env, auth)).signers.some((s) => s.id === signAs)) {
       throw new IdeaError("You can't post under that name.", 403);
     }

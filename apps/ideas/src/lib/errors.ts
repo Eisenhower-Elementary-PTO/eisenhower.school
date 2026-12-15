@@ -7,6 +7,7 @@ const KEYS: Record<string, keyof Strings> = {
   queue_full: "ideasQueueFull",
   slow_down: "ideasSlowDown",
   round_closed: "ideasRoundClosed",
+  name_required: "ideasNeedName",
 };
 
 export function errorKey(err: unknown): keyof Strings {

@@ -6,6 +6,8 @@ import { LOCALES, type Capability, type Locale } from "./types.js";
 
 export interface Strings {
   // Ideas (apps/ideas)
+  ideasChooseName: string;
+  ideasNeedName: string;
   ideasSignAs: string;
   ideasDailyLimit: string;
   ideasQueueFull: string;
@@ -1096,6 +1098,8 @@ const en: Strings = {
   ideasLinkResent: "Link resent",
   ideasRoundCloseConfirm: "Close this round now? Posting and voting will stop.",
   ideasRoundReopen: "Reopen until",
+  ideasChooseName: "Choose your name",
+  ideasNeedName: "To post under your name, choose it. If it is missing, add yourself in the directory first.",
   brandSubIdeas: "Ideas",
   ideasNavBoard: "Ideas",
   ideasNavModerate: "Moderate",
@@ -2089,6 +2093,8 @@ const es: Strings = {
   ideasLinkResent: "Enlace reenviado",
   ideasRoundCloseConfirm: "¿Cerrar esta ronda ahora? Ya no se podrá publicar ni votar.",
   ideasRoundReopen: "Reabrir hasta",
+  ideasChooseName: "Elija su nombre",
+  ideasNeedName: "Para publicar con su nombre, elíjalo. Si no aparece, primero añádase en el directorio.",
   brandSubIdeas: "Ideas",
   ideasNavBoard: "Ideas",
   ideasNavModerate: "Moderar",
@@ -3025,6 +3031,8 @@ const zh: Strings = {
   ideasLinkResent: "链接已重新发送",
   ideasRoundCloseConfirm: "现在结束本轮吗？之后将无法发布和投票。",
   ideasRoundReopen: "重新开放至",
+  ideasChooseName: "请选择您的姓名",
+  ideasNeedName: "要以实名发布，请选择您的姓名。如果没有，请先在通讯录中添加您本人。",
   brandSubIdeas: "点子",
   ideasNavBoard: "点子",
   ideasNavModerate: "审核",
@@ -3922,6 +3930,8 @@ const so: Strings = {
   ideasLinkResent: "Xiriiriyaha mar kale ayaa la diray",
   ideasRoundCloseConfirm: "Hadda ma xiraysaa wareeggan? Qorista iyo codaynta way joogsanayaan.",
   ideasRoundReopen: "Dib u fur ilaa",
+  ideasChooseName: "Dooro magacaaga",
+  ideasNeedName: "Si aad magacaaga ugu qorto, dooro. Haddii uusan ku jirin, marka hore naftaada ku dar diiwaanka.",
   brandSubIdeas: "Fikrado",
   ideasNavBoard: "Fikrado",
   ideasNavModerate: "Maamul",
