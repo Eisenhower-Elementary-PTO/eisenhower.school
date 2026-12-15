@@ -1,8 +1,9 @@
 // The two rosters. System admins only.
 import { useEffect, useState } from "react";
 import { Screen } from "../components/Screen.js";
-import { api, errorMessage, DIRECTORY_URL } from "../lib/api.js";
+import { api, DIRECTORY_URL } from "../lib/api.js";
 import { useAccess } from "../lib/access.js";
+import { errorKey } from "../lib/errors.js";
 import { useI18n } from "../i18n/index.js";
 
 export function Settings() {
@@ -12,7 +13,7 @@ export function Settings() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void api.groups().then((r) => setGroups(r.groups)).catch((e) => setError(errorMessage(e, t("ideasError"))));
+    void api.groups().then((r) => setGroups(r.groups)).catch((e) => setError(t(errorKey(e))));
   }, [t]);
 
   const picker = (field: "moderatorGroupId" | "staffGroupId", label: string) => (
@@ -27,7 +28,7 @@ export function Settings() {
             await api.setGroups({ [field]: e.target.value || null });
             await refresh();
           } catch (err) {
-            setError(errorMessage(err, t("ideasError")));
+            setError(t(errorKey(err)));
           }
         }}
       >

@@ -33,6 +33,8 @@ export function personCascadeStmts(env: Env, personId: string): D1PreparedStatem
     env.DB.prepare("DELETE FROM capability_grant WHERE person_id = ?").bind(personId),
     env.DB.prepare("DELETE FROM membership WHERE person_id = ?").bind(personId),
     env.DB.prepare("DELETE FROM control WHERE person_id = ?").bind(personId),
+    // A named idea keeps its words and reads as "a member" (invariant 38).
+    env.DB.prepare("UPDATE idea SET author_person_id = NULL WHERE author_person_id = ?").bind(personId),
     // Invitations to co-manage them, and the tokens that would bind them. An
     // unconsumed invite left behind is a live capability pointing at a row that
     // no longer exists — /auth/callback would create a user for it and then grant

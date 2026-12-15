@@ -186,6 +186,8 @@ export function userDeletionStmts(
     env.DB.prepare("DELETE FROM volunteer_signup WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM pto_card_comment WHERE author_user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM idea_vote WHERE user_id = ?").bind(userId),
+    // Before `author_user_id` is nulled below: the signature goes too.
+    env.DB.prepare("UPDATE idea SET author_person_id = NULL WHERE author_user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM share WHERE created_by = ?").bind(userId),
     env.DB.prepare("DELETE FROM session WHERE user_id = ? OR acting_admin_id = ?").bind(userId, userId),
     env.DB.prepare("DELETE FROM auth_token WHERE email = ?").bind(email),

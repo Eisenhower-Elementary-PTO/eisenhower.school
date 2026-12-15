@@ -3,10 +3,12 @@ import { IDEA_MAX_LENGTH, type IdeaBoardDTO, type IdeaDTO, type IdeaReceipt } fr
 import { Screen } from "../components/Screen.js";
 import { Btn } from "../components/atoms.js";
 import { IdeaCard, formatDay } from "../components/IdeaCard.js";
-import { api, errorMessage } from "../lib/api.js";
+import { api } from "../lib/api.js";
 import { useAccess } from "../lib/access.js";
+import { useSession } from "../lib/session.js";
 import { addReceipt, dropReceipt, readReceipts } from "../lib/receipts.js";
 import { seemsToNameSomeone } from "../lib/names.js";
+import { errorKey } from "../lib/errors.js";
 import { useI18n } from "../i18n/index.js";
 
 function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () => Promise<void> }) {
@@ -14,6 +16,10 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
   const { access } = useAccess();
   const [text, setText] = useState("");
   const [anonymous, setAnonymous] = useState(false);
+  const { me } = useSession();
+  // "" is "a member"; undefined means not chosen yet, so the default applies.
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const signAs = picked ?? access?.defaultSignerId ?? "";
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,13 +30,13 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
     setBusy(true);
     setError(null);
     try {
-      const made = await api.post({ body: text, roundId, anonymous });
-      if (made.receipt) addReceipt({ id: made.id, receipt: made.receipt });
+      const made = await api.post({ body: text, roundId, anonymous, signAs: anonymous ? null : signAs || null });
+      if (made.receipt && me) addReceipt(me.user.id, { id: made.id, receipt: made.receipt });
       setSent(!!made.receipt);
       setText("");
       await onPosted();
     } catch (err) {
-      setError(errorMessage(err, t("ideasError")));
+      setError(t(errorKey(err)));
     } finally {
       setBusy(false);
     }
@@ -64,9 +70,19 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
       {error && <div className="id-notice warn">{error}</div>}
       {sent && <div className="id-notice">{t("ideasPending")}</div>}
       <div className="id-row">
-        <span className="sd-meta">
-          {anonymous ? t("ideasFromStaff") : t("ideasPostingAs", { name: access?.postingAs ?? t("ideasAMember") })}
-        </span>
+        {anonymous ? (
+          <span className="sd-meta">{t("ideasFromStaff")}</span>
+        ) : (
+          <label className="sd-meta id-sign">
+            <span>{t("ideasSignAs")}</span>
+            <select className="sd-input" value={signAs} onChange={(e) => setPicked(e.target.value)}>
+              <option value="">{t("ideasAMember")}</option>
+              {access?.signers.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <Btn type="submit" disabled={busy || length === 0 || length > IDEA_MAX_LENGTH}>{t("ideasShare")}</Btn>
       </div>
     </form>
@@ -75,6 +91,8 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
 
 export function Board() {
   const { t, locale } = useI18n();
+  const { me } = useSession();
+  const userId = me?.user.id ?? "";
   const [board, setBoard] = useState<IdeaBoardDTO | null>(null);
   const [mine, setMine] = useState<IdeaDTO[]>([]);
   const [roundId, setRoundId] = useState<string | null>(null);
@@ -83,7 +101,7 @@ export function Board() {
 
   const load = useCallback(async () => {
     try {
-      const receipts = readReceipts();
+      const receipts = readReceipts(userId);
       const [next, own] = await Promise.all([
         api.board(),
         receipts.length ? api.mine(receipts) : Promise.resolve({ ideas: [] }),
@@ -91,9 +109,9 @@ export function Board() {
       setBoard(next);
       setMine(own.ideas);
     } catch (err) {
-      setError(errorMessage(err, t("ideasError")));
+      setError(t(errorKey(err)));
     }
-  }, [t]);
+  }, [t, userId]);
 
   useEffect(() => {
     void load();
@@ -104,7 +122,7 @@ export function Board() {
     try {
       await fn();
     } catch (err) {
-      setError(errorMessage(err, t("ideasError")));
+      setError(t(errorKey(err)));
     }
     await load();
   };
@@ -113,7 +131,7 @@ export function Board() {
     if (!window.confirm(t("ideasWithdrawConfirm"))) return;
     void act(async () => {
       await api.withdraw(idea.id, receipt?.receipt);
-      dropReceipt(idea.id);
+      dropReceipt(userId, idea.id);
     });
   };
 
@@ -121,7 +139,7 @@ export function Board() {
   const shown = (board?.ideas ?? []).filter((i) => i.roundId === (round?.id ?? null));
   // The server sends most-voted first.
   const ordered = newest ? [...shown].sort((a, b) => (b.sharedOn ?? "").localeCompare(a.sharedOn ?? "")) : shown;
-  const receipts = readReceipts();
+  const receipts = readReceipts(userId);
 
   return (
     <Screen active="board" title={t("ideasTitle")}>

@@ -21,6 +21,9 @@ CREATE TABLE idea (
   body           TEXT NOT NULL,
   byline         TEXT NOT NULL CHECK (byline IN ('named', 'staff')),
   author_user_id TEXT REFERENCES user(id),
+  -- The name a named idea is signed with, chosen by the author. NULL reads as
+  -- "a member".
+  author_person_id TEXT REFERENCES person(id),
   -- pending → approved → live (anonymous only); named ideas start live.
   status         TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'live', 'hidden')),
   posted_on      TEXT NOT NULL,
@@ -28,7 +31,7 @@ CREATE TABLE idea (
   hidden_reason  TEXT,
   -- SHA-256 of the receipt kept on an anonymous author's own device.
   receipt_hash   TEXT,
-  CHECK (byline = 'named' OR author_user_id IS NULL)
+  CHECK (byline = 'named' OR (author_user_id IS NULL AND author_person_id IS NULL))
 );
 CREATE INDEX idx_idea_status ON idea (status, round_id);
 CREATE INDEX idx_idea_author ON idea (author_user_id, posted_on);

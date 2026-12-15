@@ -6,6 +6,15 @@ import { LOCALES, type Capability, type Locale } from "./types.js";
 
 export interface Strings {
   // Ideas (apps/ideas)
+  ideasSignAs: string;
+  ideasDailyLimit: string;
+  ideasQueueFull: string;
+  ideasSlowDown: string;
+  ideasRetry: string;
+  ideasLinkError: string;
+  ideasLinkResent: string;
+  ideasRoundCloseConfirm: string;
+  ideasRoundReopen: string;
   brandSubIdeas: string;
   ideasNavBoard: string;
   ideasNavModerate: string;
@@ -17,7 +26,6 @@ export interface Strings {
   ideasPlaceholder: string;
   ideasShare: string;
   ideasNameNudge: string;
-  ideasPostingAs: string;
   ideasPostAnonymously: string;
   ideasAnonNote: string;
   ideasPending: string;
@@ -1079,6 +1087,15 @@ export interface Strings {
 }
 
 const en: Strings = {
+  ideasSignAs: "Sign as",
+  ideasDailyLimit: "You can post three ideas a day.",
+  ideasQueueFull: "The review queue is full. Try again in a few days.",
+  ideasSlowDown: "Wait a moment, then try again.",
+  ideasRetry: "Try again",
+  ideasLinkError: "That sign-in link was invalid or expired. Request a new one.",
+  ideasLinkResent: "Link resent",
+  ideasRoundCloseConfirm: "Close this round now? Posting and voting will stop.",
+  ideasRoundReopen: "Reopen until",
   brandSubIdeas: "Ideas",
   ideasNavBoard: "Ideas",
   ideasNavModerate: "Moderate",
@@ -1090,7 +1107,6 @@ const en: Strings = {
   ideasPlaceholder: "What if…",
   ideasShare: "Share idea",
   ideasNameNudge: "This seems to name someone. Can you say it without the name?",
-  ideasPostingAs: "Posting as {name}",
   ideasPostAnonymously: "Post without my name",
   ideasAnonNote: "No one can look up who wrote it. It is labelled as from a teacher or staff member and waits for a moderator. Your writing style or details can still give you away.",
   ideasPending: "Sent. It will appear after a moderator releases it.",
@@ -2064,6 +2080,15 @@ const en: Strings = {
 
 const es: Strings = {
   ...en,
+  ideasSignAs: "Firmar como",
+  ideasDailyLimit: "Puede publicar tres ideas al día.",
+  ideasQueueFull: "La cola de revisión está llena. Inténtelo en unos días.",
+  ideasSlowDown: "Espere un momento e inténtelo de nuevo.",
+  ideasRetry: "Reintentar",
+  ideasLinkError: "Ese enlace para iniciar sesión no es válido o ha caducado. Pida uno nuevo.",
+  ideasLinkResent: "Enlace reenviado",
+  ideasRoundCloseConfirm: "¿Cerrar esta ronda ahora? Ya no se podrá publicar ni votar.",
+  ideasRoundReopen: "Reabrir hasta",
   brandSubIdeas: "Ideas",
   ideasNavBoard: "Ideas",
   ideasNavModerate: "Moderar",
@@ -2075,7 +2100,6 @@ const es: Strings = {
   ideasPlaceholder: "¿Y si…?",
   ideasShare: "Compartir idea",
   ideasNameNudge: "Parece que menciona a alguien. ¿Puede decirlo sin el nombre?",
-  ideasPostingAs: "Se publica como {name}",
   ideasPostAnonymously: "Publicar sin mi nombre",
   ideasAnonNote: "Nadie puede consultar quién la escribió. Se marca como de un maestro o miembro del personal y espera a un moderador. Su forma de escribir o los detalles aún podrían delatarle.",
   ideasPending: "Enviada. Aparecerá cuando un moderador la publique.",
@@ -2992,6 +3016,15 @@ const es: Strings = {
 
 const zh: Strings = {
   ...en,
+  ideasSignAs: "署名",
+  ideasDailyLimit: "每天最多发布三条点子。",
+  ideasQueueFull: "审核队列已满，请过几天再试。",
+  ideasSlowDown: "请稍候再试。",
+  ideasRetry: "重试",
+  ideasLinkError: "该登录链接无效或已过期，请重新获取。",
+  ideasLinkResent: "链接已重新发送",
+  ideasRoundCloseConfirm: "现在结束本轮吗？之后将无法发布和投票。",
+  ideasRoundReopen: "重新开放至",
   brandSubIdeas: "点子",
   ideasNavBoard: "点子",
   ideasNavModerate: "审核",
@@ -3003,7 +3036,6 @@ const zh: Strings = {
   ideasPlaceholder: "如果……会怎样？",
   ideasShare: "分享点子",
   ideasNameNudge: "这似乎提到了某个人。可以不提名字吗？",
-  ideasPostingAs: "以 {name} 的名义发布",
   ideasPostAnonymously: "匿名发布",
   ideasAnonNote: "任何人都无法查到作者。点子会标注为来自教师或员工，并等待管理员审核。但您的文风或细节仍可能暴露身份。",
   ideasPending: "已提交。管理员发布后即会显示。",
@@ -3881,6 +3913,15 @@ const zh: Strings = {
 };
 
 const so: Strings = {
+  ideasSignAs: "Ku saxiix",
+  ideasDailyLimit: "Waxaad maalintii soo qori kartaa saddex fikradood.",
+  ideasQueueFull: "Safka eegista waa buuxaa. Isku day dhowr maalmood kaddib.",
+  ideasSlowDown: "Wax yar sug, kaddibna mar kale isku day.",
+  ideasRetry: "Mar kale isku day",
+  ideasLinkError: "Xiriiriyahaas gelitaanku ma shaqaynayo ama wuu dhacay. Codso mid cusub.",
+  ideasLinkResent: "Xiriiriyaha mar kale ayaa la diray",
+  ideasRoundCloseConfirm: "Hadda ma xiraysaa wareeggan? Qorista iyo codaynta way joogsanayaan.",
+  ideasRoundReopen: "Dib u fur ilaa",
   brandSubIdeas: "Fikrado",
   ideasNavBoard: "Fikrado",
   ideasNavModerate: "Maamul",
@@ -3892,7 +3933,6 @@ const so: Strings = {
   ideasPlaceholder: "Maxaa dhacaya haddii…",
   ideasShare: "La wadaag fikradda",
   ideasNameNudge: "Waxay u egtahay inaad qof magacaabayso. Ma u sheegi kartaa magaca la'aantiis?",
-  ideasPostingAs: "Waxaad u qoraysaa {name}",
   ideasPostAnonymously: "Qor magacayga la'aantiis",
   ideasAnonNote: "Cidna ma eegi karto qofka qoray. Waxaa lagu calaamadiyaa inay ka timid macallin ama shaqaale, waxayna sugaysaa maamule. Qaabkaaga qoraalka ama faahfaahintu weli way ku muujin karaan.",
   ideasPending: "Waa la diray. Waxay soo muuqan doontaa marka maamule sii daayo.",

@@ -26,7 +26,12 @@ export const QUESTION_MAX = 140;
 export const REASON_MAX = 280;
 
 export class IdeaError extends Error {
-  constructor(message: string, readonly status: 400 | 403 | 404 | 429 = 400) {
+  /** `code` is what the app translates; `message` is for logs and curl. */
+  constructor(
+    message: string,
+    readonly status: 400 | 403 | 404 | 429 = 400,
+    readonly code: string = status === 403 ? "forbidden" : "invalid",
+  ) {
     super(message);
   }
 }
@@ -62,39 +67,73 @@ export async function ideaGate(env: Env, auth: AuthContext): Promise<IdeaGate> {
   };
 }
 
-/** What each author is called, through the enumeration gate (invariant 21).
- *  A Person who is not a student, the longest-held first. A withheld or
- *  missing name is simply absent from the map. */
-async function authorNames(env: Env, auth: AuthContext, userIds: string[]): Promise<Map<string, string>> {
+type NameRow = { id: string; first_name: string; last_name: string | null; last_name_visibility: "full" | "initial" };
+
+/** Names by Person id, through the enumeration gate (invariant 21). A withheld
+ *  Person is simply absent from the map. */
+async function personNames(
+  env: Env,
+  auth: AuthContext,
+  personIds: string[],
+  own: Set<string>,
+): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  const ids = [...new Set(userIds)].filter(Boolean);
+  const ids = [...new Set(personIds)].filter(Boolean);
   const listable = personListableSql(auth.userId, auth.isSystemAdmin, "p", auth.isApproved);
   // D1 allows 100 bound variables a statement.
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
     const rows = await env.DB.prepare(
-      `SELECT c.user_id, p.first_name, p.last_name, p.last_name_visibility
-         FROM control c JOIN person p ON p.id = c.person_id
-        WHERE c.user_id IN (${chunk.map(() => "?").join(",")})
-          AND NOT EXISTS (SELECT 1 FROM capability_grant g
-                           WHERE g.person_id = p.id AND g.capability = 'student')
-          AND ${listable.sql}
-        ORDER BY c.since`,
+      `SELECT p.id, p.first_name, p.last_name, p.last_name_visibility
+         FROM person p WHERE p.id IN (${chunk.map(() => "?").join(",")}) AND ${listable.sql}`,
     )
       .bind(...chunk, ...listable.binds)
-      .all<{ user_id: string; first_name: string; last_name: string | null; last_name_visibility: "full" | "initial" }>();
+      .all<NameRow>();
     for (const r of rows.results) {
-      if (out.has(r.user_id)) continue;
-      out.set(r.user_id, displayName(r.first_name, r.last_name, r.last_name_visibility, r.user_id === auth.userId));
+      out.set(r.id, displayName(r.first_name, r.last_name, r.last_name_visibility, own.has(r.id)));
     }
   }
   return out;
 }
 
+/** The adults this account may sign as, and the one to preselect.
+ *
+ *  Nothing records which controlled Person IS the account holder, and guessing
+ *  wrong puts someone else's name on the idea (a second parent who accepted an
+ *  invitation controls their partner). So a default is offered only when this
+ *  account was that Person's first controller; otherwise the author picks. */
+export async function signersOf(
+  env: Env,
+  auth: AuthContext,
+): Promise<{ signers: { id: string; name: string }[]; defaultSignerId: string | null }> {
+  // The gate with no admin shortcut, so it is the real predicate: the caller's
+  // own Persons pass it, unlisted ones included.
+  const listable = personListableSql(auth.userId, false, "p", auth.isApproved);
+  const rows = await env.DB.prepare(
+    `SELECT p.id, p.first_name, p.last_name, p.last_name_visibility,
+            NOT EXISTS (SELECT 1 FROM control o
+                         WHERE o.person_id = p.id AND o.user_id <> c.user_id AND o.since < c.since) AS first_controller
+       FROM control c JOIN person p ON p.id = c.person_id
+      WHERE c.user_id = ?
+        AND NOT EXISTS (SELECT 1 FROM capability_grant g
+                         WHERE g.person_id = p.id AND g.capability = 'student')
+        AND ${listable.sql}
+      ORDER BY c.since`,
+  )
+    .bind(auth.userId, ...listable.binds)
+    .all<NameRow & { first_controller: number }>();
+  return {
+    signers: rows.results.map((r) => ({
+      id: r.id,
+      name: displayName(r.first_name, r.last_name, r.last_name_visibility, true),
+    })),
+    defaultSignerId: rows.results.find((r) => r.first_controller)?.id ?? null,
+  };
+}
+
 export async function accessOf(env: Env, auth: AuthContext): Promise<IdeaAccessDTO> {
   const gate = await ideaGate(env, auth);
-  const names = await authorNames(env, auth, [auth.userId]);
-  return { ...gate, isSystemAdmin: auth.isSystemAdmin, postingAs: names.get(auth.userId) ?? null };
+  return { ...gate, isSystemAdmin: auth.isSystemAdmin, ...(await signersOf(env, auth)) };
 }
 
 interface RoundRow {
@@ -120,6 +159,7 @@ export interface IdeaRow {
   body: string;
   byline: IdeaByline;
   author_user_id: string | null;
+  author_person_id: string | null;
   status: IdeaStatus;
   live_on: string | null;
   hidden_reason: string | null;
@@ -128,7 +168,7 @@ export interface IdeaRow {
   you_voted: number;
 }
 
-const IDEA_SELECT = `SELECT i.id, i.round_id, i.body, i.byline, i.author_user_id, i.status, i.live_on,
+const IDEA_SELECT = `SELECT i.id, i.round_id, i.body, i.byline, i.author_user_id, i.author_person_id, i.status, i.live_on,
        i.hidden_reason, i.receipt_hash,
        (SELECT COUNT(*) FROM idea_vote v WHERE v.idea_id = i.id) AS votes,
        EXISTS (SELECT 1 FROM idea_vote v WHERE v.idea_id = i.id AND v.user_id = ?) AS you_voted
@@ -137,17 +177,18 @@ const IDEA_SELECT = `SELECT i.id, i.round_id, i.body, i.byline, i.author_user_id
 /** The one projection, field by field: `author_user_id` and `receipt_hash`
  *  never leave the server. */
 async function ideaDtos(env: Env, auth: AuthContext, rows: IdeaRow[], seesReason: (r: IdeaRow) => boolean): Promise<IdeaDTO[]> {
-  const names = await authorNames(
+  const names = await personNames(
     env,
     auth,
-    rows.flatMap((r) => (r.byline === "named" && r.author_user_id ? [r.author_user_id] : [])),
+    rows.flatMap((r) => (r.author_person_id ? [r.author_person_id] : [])),
+    new Set(rows.flatMap((r) => (r.author_user_id === auth.userId && r.author_person_id ? [r.author_person_id] : []))),
   );
   return rows.map((r) => ({
     id: r.id,
     roundId: r.round_id,
     body: r.body,
     byline: r.byline,
-    authorName: r.byline === "named" && r.author_user_id ? (names.get(r.author_user_id) ?? null) : null,
+    authorName: r.author_person_id ? (names.get(r.author_person_id) ?? null) : null,
     status: r.status,
     sharedOn: r.live_on,
     hiddenReason: seesReason(r) ? r.hidden_reason : null,
@@ -218,8 +259,8 @@ export async function openRound(env: Env, value: unknown): Promise<string | null
   const row = await env.DB.prepare("SELECT id, question, closes_on FROM idea_round WHERE id = ?")
     .bind(String(value))
     .first<RoundRow>();
-  if (!row) throw new IdeaError("That round no longer exists.", 404);
-  if (roundDto(env, row).closed) throw new IdeaError("That round has closed.");
+  if (!row) throw new IdeaError("That round no longer exists.", 404, "round_closed");
+  if (roundDto(env, row).closed) throw new IdeaError("That round has closed.", 400, "round_closed");
   return row.id;
 }
 
@@ -237,7 +278,7 @@ export async function createIdea(
   env: Env,
   auth: AuthContext,
   gate: IdeaGate,
-  input: { body?: unknown; roundId?: unknown; anonymous?: unknown },
+  input: { body?: unknown; roundId?: unknown; anonymous?: unknown; signAs?: unknown },
 ): Promise<{ id: string; status: IdeaStatus; receipt: string | null }> {
   const body = cleanText(input.body, IDEA_MAX_LENGTH, "An idea");
   const roundId = await openRound(env, input.roundId);
@@ -250,22 +291,35 @@ export async function createIdea(
     if (!gate.canPostAnonymously) throw new IdeaError("Anonymous posting is for teachers and staff.", 403);
     const waiting = await env.DB.prepare("SELECT COUNT(*) AS n FROM idea WHERE status = 'pending'").first<{ n: number }>();
     if ((waiting?.n ?? 0) >= PENDING_CAP) {
-      throw new IdeaError("The review queue is full. Please try again in a few days.", 429);
+      throw new IdeaError("The review queue is full. Please try again in a few days.", 429, "queue_full");
     }
   } else if (!gate.canModerate) {
-    const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM idea WHERE author_user_id = ? AND posted_on = ?")
-      .bind(auth.userId, day)
+    // The audit log, because it remembers a withdrawn idea and the idea table
+    // does not. Named posts only are ever in it. A rolling 24 hours.
+    const mine = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'idea.posted' AND actor_user_id = ? AND created_at > ?",
+    )
+      .bind(auth.userId, new Date(Date.now() - 86_400_000).toISOString())
       .first<{ n: number }>();
     if ((mine?.n ?? 0) >= NAMED_PER_DAY) {
-      throw new IdeaError(`You can post ${NAMED_PER_DAY} ideas a day.`, 429);
+      throw new IdeaError(`You can post ${NAMED_PER_DAY} ideas a day.`, 429, "daily_limit");
+    }
+  }
+
+  // A signature is one of the caller's own adults or nothing; never for 'staff'.
+  let signAs: string | null = null;
+  if (!anonymous && input.signAs) {
+    signAs = String(input.signAs);
+    if (!(await signersOf(env, auth)).signers.some((s) => s.id === signAs)) {
+      throw new IdeaError("You can't post under that name.", 403);
     }
   }
 
   const receipt = anonymous ? randomHex(32) : null;
   const status: IdeaStatus = anonymous ? "pending" : "live";
   await env.DB.prepare(
-    `INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on, receipt_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, status, posted_on, live_on, receipt_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       randomRowid(),
@@ -274,6 +328,7 @@ export async function createIdea(
       body,
       anonymous ? "staff" : "named",
       anonymous ? null : auth.userId,
+      signAs,
       status,
       day,
       anonymous ? null : day,

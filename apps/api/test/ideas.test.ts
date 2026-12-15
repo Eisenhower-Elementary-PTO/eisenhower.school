@@ -35,12 +35,15 @@ function testEnv(log: Stmt[], world: World): HonoEnv["Bindings"] {
         return on ? { ok: 1 } : null;
       }
       if (sql.includes("status = 'pending'")) return { n: world.pending ?? 0 };
-      if (sql.includes("COUNT(*) AS n FROM idea WHERE author_user_id")) return { n: world.namedToday ?? 0 };
+      if (sql.includes("FROM audit_log")) return { n: world.namedToday ?? 0 };
       if (sql.includes("FROM idea i")) return world.rows?.[0] ?? null;
       return null;
     },
     async all() {
       if (sql.includes("FROM idea i")) return { results: world.rows ?? [] };
+      if (sql.includes("FROM control c")) {
+        return { results: [{ id: "01ME", first_name: "Dana", last_name: "R", last_name_visibility: "full", first_controller: 1 }] };
+      }
       return { results: [] };
     },
     async run() {
@@ -143,6 +146,26 @@ describe("named ideas", () => {
     expect(audit.map((a) => a.action)).toEqual(["idea.posted"]);
   });
 
+  it("are signed only with one of the caller's own adults", async () => {
+    const own = await call("POST", "/ideas", { body: "x", signAs: "01ME" }, {});
+    expect(own.log[0]!.binds).toContain("01ME");
+    const other = await call("POST", "/ideas", { body: "x", signAs: "01SOMEONE" }, {});
+    expect(other.res.status).toBe(403);
+    expect(other.log).toEqual([]);
+    // An anonymous idea takes no signature even if one is sent.
+    const anon = await call("POST", "/ideas", { body: "x", anonymous: true, signAs: "01ME" }, { staff: true });
+    expect(anon.log[0]!.binds).not.toContain("01ME");
+  });
+
+  it("refuse a form-style content type", async () => {
+    const res = await appWith([]).request(
+      "/ideas",
+      { method: "POST", body: "{}", headers: { "content-type": "text/plain;x=application/json" } },
+      testEnv([], {}),
+    );
+    expect(res.status).toBe(400);
+  });
+
   it("are limited per day and by length", async () => {
     expect((await call("POST", "/ideas", { body: "x" }, { namedToday: 3 })).res.status).toBe(429);
     expect((await call("POST", "/ideas", { body: "x".repeat(281) }, {})).res.status).toBe(400);
@@ -152,7 +175,7 @@ describe("named ideas", () => {
 describe("what is served", () => {
   it("never includes the author id or the receipt hash", async () => {
     const row = {
-      id: "i1", round_id: null, body: "b", byline: "named", author_user_id: "01OTHER", status: "live", live_on: "2026-12-14",
+      id: "i1", round_id: null, body: "b", byline: "named", author_user_id: "01OTHER", author_person_id: "01P", status: "live", live_on: "2026-12-14",
       hidden_reason: "private note", receipt_hash: "abc", votes: 2, you_voted: 0,
     };
     const { res } = await call("GET", "/ideas/board", undefined, { rows: [row] });

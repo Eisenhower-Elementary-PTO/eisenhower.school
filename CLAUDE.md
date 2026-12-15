@@ -1340,6 +1340,10 @@ Worker, sharing one session:
      per-person limit: `IDEA_LIMIT` (in memory) and `PENDING_CAP` stand in.
    - The author's device keeps a **receipt**; the server keeps its hash. That is
      the only way to see a hidden note or withdraw.
+   - **A named idea is signed by choice** (`author_person_id`): nothing records
+     which controlled Person is the account holder, so a default is offered only
+     when the account is that Person's first controller.
+   - Receipts are stored per account, for shared computers.
    - Anonymous ideas wait: pending → approved → **released in a batch** → live.
      Named ideas are live at once.
    - **Masquerade can read, never write** (an anonymous post made that way

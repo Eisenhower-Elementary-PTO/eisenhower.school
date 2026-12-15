@@ -191,7 +191,7 @@ describe("DELETE /persons/:id", () => {
     const { res, captured } = await del(world());
     expect(res.status).toBe(200);
 
-    const tables = captured.map((s) => /DELETE FROM (\w+)/.exec(s.sql)?.[1]);
+    const tables = captured.flatMap((s) => /DELETE FROM (\w+)/.exec(s.sql)?.[1] ?? []);
     // Everything that hangs off a Person, and nothing that belongs to the school.
     expect(tables).toEqual([
       "volunteer_signup",
@@ -205,6 +205,8 @@ describe("DELETE /persons/:id", () => {
       "auth_token",
       "person",
     ]);
+    // A named idea survives them, unsigned (invariant 38).
+    expect(captured.some((s) => s.sql.startsWith("UPDATE idea SET author_person_id = NULL"))).toBe(true);
     // The one nobody thinks of: an unconsumed invite is a live capability, and
     // /auth/callback creates a user for any non-signin kind.
     expect(tables).toContain("auth_token");

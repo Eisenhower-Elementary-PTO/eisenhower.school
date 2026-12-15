@@ -64,7 +64,7 @@ export function DesktopShell({
   const { t, locale } = useI18n();
   const { me, displayName: activeName } = useSession();
   const { access } = useAccess();
-  const displayName = access?.postingAs ?? activeName;
+  const displayName = access?.signers.find((s) => s.id === access.defaultSignerId)?.name ?? activeName;
   const [sheet, setSheet] = useState<"account" | "language" | null>(null);
 
   return (

@@ -40,7 +40,7 @@ function guarded(fn: (c: Context<HonoEnv>) => Promise<Response>) {
       return await fn(c);
     } catch (err) {
       if (err instanceof IdeaError) {
-        return c.json({ error: err.status === 403 ? "forbidden" : "invalid", message: err.message }, err.status);
+        return c.json({ error: err.code, message: err.message }, err.status);
       }
       throw err;
     }
@@ -60,7 +60,9 @@ async function requireReader(c: Context<HonoEnv>): Promise<{ auth: AuthContext; 
 async function requireWriter(c: Context<HonoEnv>): Promise<{ auth: AuthContext; gate: IdeaGate }> {
   const who = await requireReader(c);
   if (who.auth.isMasquerading) throw new IdeaError("Not available while viewing as someone else.", 403);
-  if (!c.req.header("content-type")?.includes("application/json")) throw new IdeaError("Expected JSON.");
+  // The media type exactly: `text/plain;x=application/json` skips preflight.
+  const type = c.req.header("content-type")?.split(";")[0]?.trim().toLowerCase();
+  if (type !== "application/json") throw new IdeaError("Expected JSON.");
   return who;
 }
 
@@ -93,7 +95,7 @@ ideas.post(
     const { auth, gate } = await requireWriter(c);
     if (c.env.IDEA_LIMIT) {
       const { success } = await c.env.IDEA_LIMIT.limit({ key: auth.userId });
-      if (!success) throw new IdeaError("Slow down a moment, then try again.", 429);
+      if (!success) throw new IdeaError("Slow down a moment, then try again.", 429, "slow_down");
     }
     const made = await createIdea(c.env, auth, gate, await json(c));
     // Nothing at all for an anonymous idea — see the header.

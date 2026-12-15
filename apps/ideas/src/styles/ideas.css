@@ -31,3 +31,5 @@
 .id-actions input { flex: 1; min-width: 160px; }
 .id-mine { display: flex; flex-direction: column; gap: 10px; }
 .id-empty { text-align: center; padding: 24px 0; }
+.id-sign { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.id-sign .sd-input { width: auto; min-width: 0; }

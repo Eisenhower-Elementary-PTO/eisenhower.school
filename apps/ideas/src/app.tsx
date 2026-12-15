@@ -1,4 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { Btn } from "./components/atoms.js";
+import { Screen } from "./components/Screen.js";
+import { useI18n } from "./i18n/index.js";
 import { useAccess } from "./lib/access.js";
 import { useSession } from "./lib/session.js";
 import { SignIn, CheckEmail } from "./screens/Onboarding.js";
@@ -20,13 +23,26 @@ function Loading() {
 /** Session first, then whatever the screen needs. Decides what to RENDER only. */
 function Gate({ need, children }: { need: "read" | "moderate" | "admin"; children: React.ReactNode }) {
   const { loading: sessionLoading, me } = useSession();
-  const { loading, access } = useAccess();
+  const { loading, access, failed, refresh } = useAccess();
   if (sessionLoading || loading) return <Loading />;
   if (!me) return <Navigate to="/sign-in" replace />;
+  if (failed) return <LoadFailed onRetry={() => void refresh()} />;
   if (need === "admin") return me.user.isSystemAdmin ? <>{children}</> : <Navigate to="/" replace />;
   if (!access?.canRead) return <NoAccess />;
   if (need === "moderate" && !access.canModerate) return <Navigate to="/" replace />;
   return <>{children}</>;
+}
+
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Screen active="board" title={t("ideasTitle")}>
+      <div className="id-page">
+        <div className="id-notice warn">{t("ideasError")}</div>
+        <div><Btn onClick={onRetry}>{t("ideasRetry")}</Btn></div>
+      </div>
+    </Screen>
+  );
 }
 
 function RedirectIfAuthed({ children }: { children: React.ReactNode }) {

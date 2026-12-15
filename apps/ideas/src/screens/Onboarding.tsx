@@ -76,7 +76,7 @@ export function SignIn() {
             <p className="sd-lead" style={{ marginTop: 10 }}>{t("signInLead")}</p>
             {linkError && (
               <p className="sd-lead" style={{ marginTop: 8, color: "var(--warn)", fontSize: 13.5 }}>
-                That sign-in link was invalid or expired. Request a new one.
+                {t("ideasLinkError")}
               </p>
             )}
           </div>
@@ -129,7 +129,7 @@ export function CheckEmail() {
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%", marginTop: 2 }}>
             <button className="sd-btn sd-btn-ghost" onClick={() => void resend()} disabled={resent}>
-              {resent ? "Link resent" : t("resendLink")}
+              {resent ? t("ideasLinkResent") : t("resendLink")}
             </button>
             <button className="sd-btn sd-btn-ghost" onClick={() => navigate("/sign-in")}>{t("back")}</button>
           </div>

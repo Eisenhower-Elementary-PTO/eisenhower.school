@@ -2636,8 +2636,10 @@ export interface IdeaAccessDTO {
   /** On the teachers-and-staff roster: may post without a name. */
   canPostAnonymously: boolean;
   isSystemAdmin: boolean;
-  /** The name a named idea would carry. */
-  postingAs: string | null;
+  /** The adults this account may sign a named idea as. */
+  signers: { id: string; name: string }[];
+  /** Preselected only when it is clearly the account holder; else null. */
+  defaultSignerId: string | null;
   moderatorGroupId: string | null;
   staffGroupId: string | null;
 }

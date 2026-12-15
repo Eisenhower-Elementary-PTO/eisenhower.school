@@ -3,7 +3,8 @@ import type { IdeaBoardDTO, IdeaDTO } from "@sd/shared";
 import { Screen } from "../components/Screen.js";
 import { Btn } from "../components/atoms.js";
 import { IdeaCard, formatDay } from "../components/IdeaCard.js";
-import { api, errorMessage } from "../lib/api.js";
+import { api } from "../lib/api.js";
+import { errorKey } from "../lib/errors.js";
 import { useI18n } from "../i18n/index.js";
 
 export function Moderate() {
@@ -27,18 +28,23 @@ export function Moderate() {
       await fn();
       await load();
     } catch (err) {
-      setError(errorMessage(err, t("ideasError")));
+      setError(t(errorKey(err)));
     }
   };
 
   useEffect(() => {
-    void load().catch((err) => setError(errorMessage(err, t("ideasError"))));
+    void load().catch((err) => setError(t(errorKey(err))));
   }, [load, t]);
 
   const approved = queue?.filter((i) => i.status === "approved").length ?? 0;
   const waiting = queue?.filter((i) => i.status !== "hidden") ?? [];
   const hidden = queue?.filter((i) => i.status === "hidden") ?? [];
   const live = board?.ideas.filter((i) => i.status === "live") ?? [];
+
+  const roundTag = (idea: IdeaDTO) => {
+    const round = board?.rounds.find((r) => r.id === idea.roundId);
+    return round ? <p className="sd-meta">{round.question}</p> : null;
+  };
 
   const hideControls = (idea: IdeaDTO) => (
     <div className="id-actions">
@@ -64,7 +70,7 @@ export function Moderate() {
         <h2 className="sd-h2">{t("ideasQueue")}</h2>
         {queue && waiting.length === 0 && <p className="sd-meta">{t("ideasQueueEmpty")}</p>}
         {waiting.map((idea) => (
-          <IdeaCard key={idea.id} idea={idea} showStatus>{hideControls(idea)}</IdeaCard>
+          <IdeaCard key={idea.id} idea={idea} showStatus>{roundTag(idea)}{hideControls(idea)}</IdeaCard>
         ))}
         {approved > 0 && (
           <div>
@@ -101,11 +107,21 @@ export function Moderate() {
                 {r.closed ? t("ideasRoundClosed") : t("ideasClosesOn", { date: formatDay(r.closesOn, locale) })}
               </div>
             </div>
-            {!r.closed && (
+            {r.closed ? (
+              <label className="sd-meta id-sign">
+                <span>{t("ideasRoundReopen")}</span>
+                <input
+                  className="sd-input"
+                  type="date"
+                  onChange={(e) => e.target.value && void act(() => api.setRoundClose(r.id, e.target.value))}
+                />
+              </label>
+            ) : (
               <Btn
                 sm
                 kind="ghost"
                 onClick={() => {
+                  if (!window.confirm(t("ideasRoundCloseConfirm"))) return;
                   const yesterday = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
                   void act(() => api.setRoundClose(r.id, yesterday));
                 }}
@@ -118,12 +134,13 @@ export function Moderate() {
 
         {live.length > 0 && <h2 className="sd-h2">{t("ideasStatusLive")}</h2>}
         {live.map((idea) => (
-          <IdeaCard key={idea.id} idea={idea}>{hideControls(idea)}</IdeaCard>
+          <IdeaCard key={idea.id} idea={idea}>{roundTag(idea)}{hideControls(idea)}</IdeaCard>
         ))}
 
         {hidden.length > 0 && <h2 className="sd-h2">{t("ideasStatusHidden")}</h2>}
         {hidden.map((idea) => (
           <IdeaCard key={idea.id} idea={idea}>
+            {roundTag(idea)}
             <div className="id-actions">
               <Btn sm kind="ghost" onClick={() => void act(() => api.restore(idea.id))}>{t("ideasRestore")}</Btn>
             </div>

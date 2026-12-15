@@ -68,7 +68,7 @@ export const api = {
 
   access: () => request<IdeaAccessDTO>("/ideas/access"),
   board: () => request<IdeaBoardDTO>("/ideas/board"),
-  post: (body: { body: string; roundId: string | null; anonymous: boolean }) =>
+  post: (body: { body: string; roundId: string | null; anonymous: boolean; signAs: string | null }) =>
     request<{ id: string; status: IdeaStatus; receipt: string | null }>("/ideas", send("POST", body)),
   mine: (receipts: IdeaReceipt[]) => request<{ ideas: IdeaDTO[] }>("/ideas/mine", send("POST", { receipts })),
   withdraw: (id: string, receipt?: string) => request<{ ok: true }>(`/ideas/${enc(id)}`, send("DELETE", { receipt })),
