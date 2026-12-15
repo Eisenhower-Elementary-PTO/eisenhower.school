@@ -73,6 +73,9 @@ export interface Env {
    *  Used server-side only to render an address thumbnail; coords never leave. */
   STATIC_MAP_URL?: string;
   // secrets (may be empty in local dev)
+  /** Burst limit on posting an idea (invariant 38). In-memory at the edge,
+   *  so it leaves no record of who posted. Absent means off. */
+  IDEA_LIMIT?: RateLimit;
   /**
    * Rate limiter for the reads that serve one family's data to another
    * (invariant 32). Optional in the same sense `SLACK_WEBHOOK_URL` is: absent

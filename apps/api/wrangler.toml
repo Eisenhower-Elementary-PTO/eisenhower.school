@@ -16,7 +16,7 @@ APP_URL = "http://localhost:5173"
 # 5175 = newsletter (apps/newsletter), 5177 = store (apps/store),
 # 5178 = pto (apps/pto), 5179 = lost & found (apps/lostandfound),
 # 5180 = bingo (apps/bingo).
-ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5177,http://localhost:5178,http://localhost:5179,http://localhost:5180"
+ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5177,http://localhost:5178,http://localhost:5179,http://localhost:5180,http://localhost:5181"
 # Public origin of the newsletter app. Sent emails link here for "view in
 # browser" and unsubscribe, so it must be the reader-facing host, not the API.
 # Public calendar site. Newsletter events blocks link out to it ("See all
@@ -174,6 +174,12 @@ name = "READ_LIMIT"
 namespace_id = "1001"
 simple = { limit = 60, period = 60 }
 
+# Posting an idea (invariant 38).
+[[ratelimits]]
+name = "IDEA_LIMIT"
+namespace_id = "1002"
+simple = { limit = 3, period = 60 }
+
 # Secrets (set via `wrangler secret put --env production`, or .dev.vars locally):
 #   EMAIL_FROM        — transactional From identity on the sending domain, e.g.
 #                       "Eisenhower PTO Directory <directory@sitemail.eisenhower.school>"
@@ -206,7 +212,7 @@ simple = { limit = 60, period = 60 }
 [env.production.vars]
 SCHOOL_NAME = "Eisenhower PTO"
 APP_URL = "https://directory.eisenhower.school"
-ALLOWED_ORIGINS = "https://directory.eisenhower.school,https://calendar.eisenhower.school,https://newsletter.eisenhower.school,https://store.eisenhower.school,https://pto.eisenhower.school,https://lostandfound.eisenhower.school,https://bingo.eisenhower.school"
+ALLOWED_ORIGINS = "https://directory.eisenhower.school,https://calendar.eisenhower.school,https://newsletter.eisenhower.school,https://store.eisenhower.school,https://pto.eisenhower.school,https://lostandfound.eisenhower.school,https://bingo.eisenhower.school,https://ideas.eisenhower.school"
 CALENDAR_URL = "https://calendar.eisenhower.school"
 NEWSLETTER_URL = "https://newsletter.eisenhower.school"
 STORE_URL = "https://store.eisenhower.school"
@@ -269,6 +275,12 @@ crons = ["0 */3 * * *", "0 13 * * *", "*/15 * * * *", "15 0 * * *"]
 name = "READ_LIMIT"
 namespace_id = "1001"
 simple = { limit = 60, period = 60 }
+
+# Posting an idea (invariant 38).
+[[env.production.ratelimits]]
+name = "IDEA_LIMIT"
+namespace_id = "1002"
+simple = { limit = 3, period = 60 }
 
 # Custom domain — wrangler provisions the DNS record + cert on deploy (zone is
 # on this account).

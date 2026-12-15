@@ -185,6 +185,7 @@ export function userDeletionStmts(
   stmts.push(
     env.DB.prepare("DELETE FROM volunteer_signup WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM pto_card_comment WHERE author_user_id = ?").bind(userId),
+    env.DB.prepare("DELETE FROM idea_vote WHERE user_id = ?").bind(userId),
     env.DB.prepare("DELETE FROM share WHERE created_by = ?").bind(userId),
     env.DB.prepare("DELETE FROM session WHERE user_id = ? OR acting_admin_id = ?").bind(userId, userId),
     env.DB.prepare("DELETE FROM auth_token WHERE email = ?").bind(email),
@@ -210,6 +211,9 @@ export function userDeletionStmts(
     ["pto_board", "created_by"],
     ["pto_card", "created_by"],
     ["pto_card_assignee", "assigned_by"],
+    // A named idea outlives its author and reads as "a member" (invariant 38).
+    ["idea", "author_user_id"],
+    ["idea_round", "created_by"],
     // Who photographed a found item. The item outlives the staff member.
     ["lf_item", "created_by"],
     // Which admin approved somebody's directory access (migration 0029).

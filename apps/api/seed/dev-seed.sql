@@ -4,7 +4,7 @@
 
 -- Clear in dependency order so the seed is safely re-runnable (sessions/tokens
 -- created by sign-in testing reference user rows).
-DELETE FROM audit_log; DELETE FROM session; DELETE FROM auth_token;
+DELETE FROM idea_vote; DELETE FROM idea; DELETE FROM idea_round; DELETE FROM audit_log; DELETE FROM session; DELETE FROM auth_token;
 DELETE FROM control_invite; DELETE FROM share;
 DELETE FROM membership; DELETE FROM contact_item; DELETE FROM capability_grant;
 DELETE FROM control; DELETE FROM grp; DELETE FROM person; DELETE FROM user;
@@ -105,3 +105,27 @@ INSERT INTO contact_item (id, owner_kind, owner_id, type, label, value, visibili
 INSERT INTO person (id, first_name, last_name, last_name_visibility, created_at) VALUES
   ('per_far', 'Farah', 'West', 'full', '2025-01-01T00:00:00.000Z');
 INSERT INTO capability_grant (person_id, capability) VALUES ('per_far', 'parent');
+
+-- Ideas (invariant 38): two rosters, a themed round and a few ideas to look at.
+INSERT INTO grp (id, name, kind, created_at) VALUES
+  ('grp_ideas_mods',  'Ideas moderators',   'generic', '2025-01-01T00:00:00.000Z'),
+  ('grp_ideas_staff', 'Teachers and staff', 'generic', '2025-01-01T00:00:00.000Z');
+INSERT INTO membership (person_id, group_id, is_admin, joined_at) VALUES
+  ('per_dana', 'grp_ideas_staff', 0, '2025-01-01T00:00:00.000Z'),
+  ('per_marcus', 'grp_ideas_mods', 0, '2025-01-01T00:00:00.000Z');
+INSERT OR REPLACE INTO setting (key, value) VALUES
+  ('ideas_moderator_group_id', 'grp_ideas_mods'), ('ideas_staff_group_id', 'grp_ideas_staff');
+INSERT INTO idea_round (id, question, closes_on, created_by, created_on) VALUES
+  ('round_mornings', 'What would make mornings easier?', date('now', '+21 days'), 'usr_marcus', date('now'));
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (7919, 'idea_1', NULL, 'What if the library stayed open 20 minutes after school once a week?', 'named', 'usr_marcus', 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_1', 'usr_dana');
+INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_1', 'usr_marcus');
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (15838, 'idea_2', NULL, 'What if there were a shared shelf of spare winter gear by the front door?', 'named', 'usr_dana', 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_2', 'usr_marcus');
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (23757, 'idea_3', NULL, 'What if indoor recess had a box of board games for each grade?', 'staff', NULL, 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_3', 'usr_dana');
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (31676, 'idea_4', NULL, 'What if older students read with younger ones on Fridays?', 'named', 'usr_marcus', 'live', date('now'), date('now'));
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (39595, 'idea_5', 'round_mornings', 'What if drop-off used a second door for walkers?', 'named', 'usr_dana', 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_5', 'usr_dana');
+INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_5', 'usr_marcus');
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (47514, 'idea_6', NULL, 'What if teachers had one quiet planning morning each month?', 'staff', NULL, 'pending', date('now'), NULL);

@@ -180,6 +180,18 @@ jobs:
               VITE_NEWSLETTER_URL=https://newsletter.eisenhower.school
               VITE_PTO_URL=https://pto.eisenhower.school
 
+          # Pure static, members only, noindex (invariant 38). Not linked from
+          # anywhere yet.
+          - app: ideas
+            deploy: dist --project-name school-ideas
+            env: |
+              VITE_API_URL=https://api-directory.eisenhower.school
+              VITE_DIRECTORY_URL=https://directory.eisenhower.school
+              VITE_CALENDAR_URL=https://calendar.eisenhower.school
+              VITE_NEWSLETTER_URL=https://newsletter.eisenhower.school
+              VITE_PTO_URL=https://pto.eisenhower.school
+              VITE_LOSTFOUND_URL=https://lostandfound.eisenhower.school
+
           # Pure static and noindex: live state is a public API GET
           # (/bingo-public/state), so there is nothing for a Function to do.
           - app: bingo

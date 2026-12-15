@@ -40,6 +40,7 @@ import { store } from "./routes/store.js";
 import { storePublic } from "./routes/storePublic.js";
 import { storeWebhooks } from "./routes/storeWebhooks.js";
 import { pto } from "./routes/pto.js";
+import { ideas } from "./routes/ideas.js";
 import { lostFound } from "./routes/lostFound.js";
 import { lostFoundPublic } from "./routes/lostFoundPublic.js";
 import { bingo } from "./routes/bingo.js";
@@ -105,6 +106,8 @@ app.route("/store-webhooks", storeWebhooks);
 // other feature router above: a board has ONE audience and the public seam
 // deliberately does not exist (migration 0024).
 app.route("/pto", pto);
+// Ideas: members only, no public twin (invariant 38).
+app.route("/ideas", ideas);
 app.route("/lostfound", lostFound); // staff — system admins + the staff group (invariant 33)
 app.route("/lostfound-public", lostFoundPublic); // browse, search, "that's mine" — no auth by design
 app.route("/bingo", bingo); // operating the game-night board — any session

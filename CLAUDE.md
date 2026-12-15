@@ -47,6 +47,7 @@ apps/api            Hono Worker → api-directory.eisenhower.school. Serves ALL 
 apps/pto            PTO SPA → pto.eisenhower.school. Planning boards (members AND PTO-board only) in the bundle, PLUS Pages Functions serving the PUBLIC, INDEXED explanatory pages (/, /resource-center; /how-to-help 301s to /). Design system COPIED. Routing: ROUTING.md.
 apps/lostandfound   Lost & found SPA → lostandfound.eisenhower.school. Public browse/search/item/claim (open, NOT indexed) + member submit (any session; items held for review) + staff screens (roster-gated) in one bundle; no Pages Functions. Design system COPIED. Invariant 33.
 apps/bingo          Game-night bingo board (Lit, not React) → bingo.eisenhower.school. Public to WATCH (open, NOT indexed; polls /bingo-public/state); operating needs any session (PUT /bingo/state). Keeps the game's own fullscreen look — deliberately NO design-system copy, no AppShell, not in PLATFORM_APPS. Based on github.com/Meandmybadself/bingo-board; state in D1 (migration 0040). SECOND PAGE at /scan/ (vite MPA): the card checker — point a phone at ANY physical Finger-Tip shutter card (no registration; the school owns 500+) and it reads the printed numbers live, open AND through the translucent red shutters (column ranges make it a 15-way match, not OCR), fuses frames until cells settle, and referees against the called numbers; a tap fixes a misread. All vision in-browser (src/scan/), no OCR service, no new API surface. Fixture-tested: test/vision.test.ts.
+apps/ideas          Ideas SPA → ideas.eisenhower.school. Members only, noindex, not linked yet; no Pages Functions. Design system COPIED. Invariant 38.
 apps/redirect       One-file Worker for hostnames that only 301 (retired directory.meandmybadself.com, ptomeet.eisenhower.school). Host map in src/index.ts; each host also a custom_domain route in wrangler.toml.
 apps/api/migrations Ordered D1 SQL migrations (NNNN_name.sql). Never edit an applied migration — add a new one.
 packages/shared     Domain types (types.ts) + i18n dictionaries (i18n.ts). Imported as `@sd/shared`.
@@ -1322,6 +1323,33 @@ Worker, sharing one session:
    `test/shortLinks.test.ts` pins the no-open-redirect property, the published
    gate, the bounded tally and that the code is smaller.
 
+38. **An anonymous idea is anonymous because nothing records who wrote it.**
+   Ideas (`ideas.eisenhower.school`, apps/ideas, routes/ideas.ts, lib/ideas.ts,
+   migration 0049): short members-only suggestions, upvoted, on an open board or
+   a dated round. No public half, noindex, and deliberately NOT yet linked from
+   anywhere (not in `PLATFORM_APPS`, not on the front door, not on `/privacy`;
+   nothing new reaches a third party). No official responses, by choice.
+   - **Anonymous posting is a ROSTER** (`ideas_staff_group_id`), never the
+     self-assigned `teacher`/`staff` capability, and a system admin gets no
+     shortcut onto it. Moderators are a second roster
+     (`ideas_moderator_group_id`, admins included).
+   - **For a `staff` idea write NOTHING that identifies the author**: no
+     `author_user_id`, no audit draft (post or withdrawal — the one exception to
+     invariant 5), no per-user counter, no timestamp finer than a school-local
+     day, a random id (not a ULID) and a random rowid. So there is no
+     per-person limit: `IDEA_LIMIT` (in memory) and `PENDING_CAP` stand in.
+   - The author's device keeps a **receipt**; the server keeps its hash. That is
+     the only way to see a hidden note or withdraw.
+   - Anonymous ideas wait: pending → approved → **released in a batch** → live.
+     Named ideas are live at once.
+   - **Masquerade can read, never write** (an anonymous post made that way
+     would be untraceable).
+   - Votes are never served or audited; only counts are.
+   - The promise is against members, moderators and admins using the app, NOT
+     against whoever operates the server (D1 Time Travel, `session.last_seen_at`).
+     Don't word the UI as if it were stronger.
+   `test/ideas.test.ts` pins it.
+
 ## Conventions
 
 - TypeScript strict everywhere. `verbatimModuleSyntax` — `import type` for
@@ -1393,7 +1421,7 @@ pnpm db:migrate:local && pnpm db:seed:local
 pnpm dev          # every app in apps/* with a dev script, in parallel:
                   # web :5173, calendar :5174, newsletter :5175, home :5176,
                   # store :5177, pto :5178, lostandfound :5179, bingo :5180,
-                  # api :8787
+                  # ideas :5181, api :8787
 pnpm dev:home     # just the apex landing page (wrangler dev) on :5176
 ```
 

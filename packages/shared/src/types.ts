@@ -2566,6 +2566,16 @@ export type AuditAction =
    *  boards. Rare, deliberate, and the single lever over who gets in — the
    *  same shape of act `registration.toggled` records. */
   | "pto.group.configured"
+  /** Ideas (invariant 38). Only NAMED posts and withdrawals are ever logged:
+   *  an anonymous one must leave no record, and votes are private. */
+  | "idea.posted"
+  | "idea.withdrawn"
+  | "idea.approved"
+  | "idea.hidden"
+  | "idea.restored"
+  | "idea.released"
+  | "idea.round.saved"
+  | "idea.roster.configured"
   /** Lost & found (migration 0033). Staff acts on items — none Slack-curated:
    *  a morning's uploads would be a dozen lines nobody needs. The AI's own
    *  tagging writes no row; it is a machine filling in fields, and a retry
@@ -2613,3 +2623,58 @@ export type AuditAction =
    *  pushes no draft — the log must not be paddable by a double tap. */
   | "bingo.updated"
   | "admin.action";
+
+// ── Ideas (invariant 38) ────────────────────────────────────────────────────
+
+export const IDEA_MAX_LENGTH = 280;
+export type IdeaByline = "named" | "staff";
+export type IdeaStatus = "pending" | "approved" | "live" | "hidden";
+
+export interface IdeaAccessDTO {
+  canRead: boolean;
+  canModerate: boolean;
+  /** On the teachers-and-staff roster: may post without a name. */
+  canPostAnonymously: boolean;
+  isSystemAdmin: boolean;
+  /** The name a named idea would carry. */
+  postingAs: string | null;
+  moderatorGroupId: string | null;
+  staffGroupId: string | null;
+}
+
+export interface IdeaRoundDTO {
+  id: string;
+  question: string;
+  /** School-local day, inclusive. */
+  closesOn: string;
+  closed: boolean;
+}
+
+export interface IdeaDTO {
+  id: string;
+  roundId: string | null;
+  body: string;
+  byline: IdeaByline;
+  /** Null for an anonymous idea, and for a name the viewer may not see. */
+  authorName: string | null;
+  status: IdeaStatus;
+  /** The school day it appeared. Never the day an anonymous idea was written. */
+  sharedOn: string | null;
+  /** Served to moderators and to the author only. */
+  hiddenReason: string | null;
+  votes: number;
+  youVoted: boolean;
+  /** A named idea you wrote. Anonymous ideas are recognised only by receipt. */
+  yours: boolean;
+}
+
+export interface IdeaBoardDTO {
+  rounds: IdeaRoundDTO[];
+  ideas: IdeaDTO[];
+}
+
+/** What an anonymous author's device keeps. */
+export interface IdeaReceipt {
+  id: string;
+  receipt: string;
+}

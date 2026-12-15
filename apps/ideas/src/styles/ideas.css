@@ -1,0 +1,33 @@
+/* Ideas screens, built on the copied tokens — every colour is a token, so dark
+   mode comes for free. */
+.id-page { padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 14px; max-width: 640px; width: 100%; box-sizing: border-box; margin: 0 auto; }
+.id-compose { display: flex; flex-direction: column; gap: 10px; }
+.id-compose textarea { resize: vertical; font: inherit; font-size: 16px; height: auto; }
+.id-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.id-count.over { color: var(--warn); font-weight: 700; }
+.id-check { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.id-notice { border-radius: 12px; padding: 10px 13px; background: var(--blue-tint); font-size: 14px; }
+.id-notice.warn { background: var(--orange-tint); color: var(--orange-ink); }
+.id-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.id-chip {
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper);
+  color: var(--ink-2); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; text-align: left;
+}
+.id-chip[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-tint); color: var(--ink); }
+.id-card { display: flex; gap: 12px; padding: 13px; align-items: flex-start; flex-shrink: 0; }
+.id-vote {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 46px; min-height: 52px; border-radius: 10px; border: 1px solid var(--line-2);
+  background: var(--paper); color: var(--ink-2); cursor: pointer; font: inherit; font-size: 13px;
+}
+.id-vote[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: var(--on-brand); }
+.id-vote:disabled { cursor: default; opacity: 0.55; }
+.id-chip:focus-visible, .id-vote:focus-visible, .id-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.id-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.id-text { margin: 0; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.id-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.id-link { border: 0; background: none; padding: 0; color: var(--ink-3); text-decoration: underline; cursor: pointer; font: inherit; font-size: 12.5px; }
+.id-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.id-actions input { flex: 1; min-width: 160px; }
+.id-mine { display: flex; flex-direction: column; gap: 10px; }
+.id-empty { text-align: center; padding: 24px 0; }

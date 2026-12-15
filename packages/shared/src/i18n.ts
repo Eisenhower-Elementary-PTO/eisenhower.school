@@ -5,6 +5,59 @@
 import { LOCALES, type Capability, type Locale } from "./types.js";
 
 export interface Strings {
+  // Ideas (apps/ideas)
+  brandSubIdeas: string;
+  ideasNavBoard: string;
+  ideasNavModerate: string;
+  ideasTitle: string;
+  ideasLead: string;
+  ideasNoReply: string;
+  ideasRule: string;
+  ideasOpenBoard: string;
+  ideasPlaceholder: string;
+  ideasShare: string;
+  ideasNameNudge: string;
+  ideasPostingAs: string;
+  ideasPostAnonymously: string;
+  ideasAnonNote: string;
+  ideasPending: string;
+  ideasFromStaff: string;
+  ideasAMember: string;
+  ideasYours: string;
+  ideasVotes: string;
+  ideasUpvote: string;
+  ideasTop: string;
+  ideasNewest: string;
+  ideasEmpty: string;
+  ideasWithdraw: string;
+  ideasWithdrawConfirm: string;
+  ideasYourAnonymous: string;
+  ideasYourAnonymousNote: string;
+  ideasStatusPending: string;
+  ideasStatusApproved: string;
+  ideasStatusLive: string;
+  ideasStatusHidden: string;
+  ideasClosesOn: string;
+  ideasRoundClosed: string;
+  ideasApprove: string;
+  ideasHide: string;
+  ideasRestore: string;
+  ideasHideNote: string;
+  ideasRelease: string;
+  ideasReleaseNote: string;
+  ideasQueue: string;
+  ideasQueueEmpty: string;
+  ideasRounds: string;
+  ideasRoundQuestion: string;
+  ideasRoundClosesOn: string;
+  ideasRoundStart: string;
+  ideasRoundClose: string;
+  ideasModeratorsGroup: string;
+  ideasStaffGroup: string;
+  ideasGroupsNote: string;
+  ideasNone: string;
+  ideasNoAccess: string;
+  ideasError: string;
   // brand / generic
   brand: string;
   brandSub: string;
@@ -1026,6 +1079,58 @@ export interface Strings {
 }
 
 const en: Strings = {
+  brandSubIdeas: "Ideas",
+  ideasNavBoard: "Ideas",
+  ideasNavModerate: "Moderate",
+  ideasTitle: "Ideas",
+  ideasLead: "Short ideas about the school. Vote up the good ones.",
+  ideasNoReply: "This is a place to raise ideas together. Posting is not a request that gets an answer, and nothing here speaks for the school administration.",
+  ideasRule: "Ideas about the school, not about particular people.",
+  ideasOpenBoard: "Open board",
+  ideasPlaceholder: "What if…",
+  ideasShare: "Share idea",
+  ideasNameNudge: "This seems to name someone. Can you say it without the name?",
+  ideasPostingAs: "Posting as {name}",
+  ideasPostAnonymously: "Post without my name",
+  ideasAnonNote: "No one can look up who wrote it. It is labelled as from a teacher or staff member and waits for a moderator. Your writing style or details can still give you away.",
+  ideasPending: "Sent. It will appear after a moderator releases it.",
+  ideasFromStaff: "A teacher or staff member",
+  ideasAMember: "A member",
+  ideasYours: "Yours",
+  ideasVotes: "{count} votes",
+  ideasUpvote: "Vote up",
+  ideasTop: "Most votes",
+  ideasNewest: "Newest",
+  ideasEmpty: "No ideas yet. Be the first.",
+  ideasWithdraw: "Withdraw",
+  ideasWithdrawConfirm: "Remove this idea for good?",
+  ideasYourAnonymous: "Your anonymous ideas",
+  ideasYourAnonymousNote: "Only this device knows these are yours.",
+  ideasStatusPending: "Waiting for review",
+  ideasStatusApproved: "Approved, not yet released",
+  ideasStatusLive: "Published",
+  ideasStatusHidden: "Not shown",
+  ideasClosesOn: "Open until {date}",
+  ideasRoundClosed: "This round has closed.",
+  ideasApprove: "Approve",
+  ideasHide: "Hide",
+  ideasRestore: "Restore",
+  ideasHideNote: "Note to the author (optional)",
+  ideasRelease: "Publish {count} approved",
+  ideasReleaseNote: "Publishing several at once keeps timing from showing who wrote what.",
+  ideasQueue: "Waiting",
+  ideasQueueEmpty: "Nothing is waiting.",
+  ideasRounds: "Themed rounds",
+  ideasRoundQuestion: "Question",
+  ideasRoundClosesOn: "Closing date",
+  ideasRoundStart: "Start round",
+  ideasRoundClose: "Close now",
+  ideasModeratorsGroup: "Moderators",
+  ideasStaffGroup: "Teachers and staff (may post anonymously)",
+  ideasGroupsNote: "Each is a generic group whose roster is managed in the directory.",
+  ideasNone: "None",
+  ideasNoAccess: "Ideas is for approved members. Finish your access request in the directory.",
+  ideasError: "Something went wrong. Try again.",
   brand: "Eisenhower",
   brandSub: "PTO Directory",
   brandSubCalendar: "PTO Calendar",
@@ -1959,6 +2064,58 @@ const en: Strings = {
 
 const es: Strings = {
   ...en,
+  brandSubIdeas: "Ideas",
+  ideasNavBoard: "Ideas",
+  ideasNavModerate: "Moderar",
+  ideasTitle: "Ideas",
+  ideasLead: "Ideas breves sobre la escuela. Vote por las buenas.",
+  ideasNoReply: "Este es un lugar para proponer ideas entre todos. Publicar no es una solicitud que reciba respuesta, y nada aquí representa a la administración de la escuela.",
+  ideasRule: "Ideas sobre la escuela, no sobre personas en particular.",
+  ideasOpenBoard: "Tablero abierto",
+  ideasPlaceholder: "¿Y si…?",
+  ideasShare: "Compartir idea",
+  ideasNameNudge: "Parece que menciona a alguien. ¿Puede decirlo sin el nombre?",
+  ideasPostingAs: "Se publica como {name}",
+  ideasPostAnonymously: "Publicar sin mi nombre",
+  ideasAnonNote: "Nadie puede consultar quién la escribió. Se marca como de un maestro o miembro del personal y espera a un moderador. Su forma de escribir o los detalles aún podrían delatarle.",
+  ideasPending: "Enviada. Aparecerá cuando un moderador la publique.",
+  ideasFromStaff: "Un maestro o miembro del personal",
+  ideasAMember: "Un miembro",
+  ideasYours: "Suya",
+  ideasVotes: "{count} votos",
+  ideasUpvote: "Votar a favor",
+  ideasTop: "Más votadas",
+  ideasNewest: "Más recientes",
+  ideasEmpty: "Todavía no hay ideas. Sea el primero.",
+  ideasWithdraw: "Retirar",
+  ideasWithdrawConfirm: "¿Eliminar esta idea definitivamente?",
+  ideasYourAnonymous: "Sus ideas anónimas",
+  ideasYourAnonymousNote: "Solo este dispositivo sabe que son suyas.",
+  ideasStatusPending: "Pendiente de revisión",
+  ideasStatusApproved: "Aprobada, aún sin publicar",
+  ideasStatusLive: "Publicada",
+  ideasStatusHidden: "No visible",
+  ideasClosesOn: "Abierta hasta el {date}",
+  ideasRoundClosed: "Esta ronda ha terminado.",
+  ideasApprove: "Aprobar",
+  ideasHide: "Ocultar",
+  ideasRestore: "Restaurar",
+  ideasHideNote: "Nota para el autor (opcional)",
+  ideasRelease: "Publicar {count} aprobadas",
+  ideasReleaseNote: "Publicar varias a la vez evita que el momento revele quién escribió qué.",
+  ideasQueue: "En espera",
+  ideasQueueEmpty: "No hay nada en espera.",
+  ideasRounds: "Rondas temáticas",
+  ideasRoundQuestion: "Pregunta",
+  ideasRoundClosesOn: "Fecha de cierre",
+  ideasRoundStart: "Iniciar ronda",
+  ideasRoundClose: "Cerrar ahora",
+  ideasModeratorsGroup: "Moderadores",
+  ideasStaffGroup: "Maestros y personal (pueden publicar de forma anónima)",
+  ideasGroupsNote: "Cada uno es un grupo genérico cuya lista se administra en el directorio.",
+  ideasNone: "Ninguno",
+  ideasNoAccess: "Ideas es para miembros aprobados. Complete su solicitud de acceso en el directorio.",
+  ideasError: "Algo salió mal. Inténtelo de nuevo.",
   photoOwnFamilyHint: "Por favor, sube solo una foto de tu propia familia, no de los hijos de otras personas.",
   myChildren: "Mis hijos",
   addMyChild: "Agregar a mi hijo/a",
@@ -2835,6 +2992,58 @@ const es: Strings = {
 
 const zh: Strings = {
   ...en,
+  brandSubIdeas: "点子",
+  ideasNavBoard: "点子",
+  ideasNavModerate: "审核",
+  ideasTitle: "点子",
+  ideasLead: "关于学校的简短点子。为好点子投票。",
+  ideasNoReply: "这里是大家一起提出点子的地方。发布点子并不是会得到答复的请求，这里的内容也不代表学校行政部门。",
+  ideasRule: "请谈论学校的事，不要针对某个人。",
+  ideasOpenBoard: "自由点子板",
+  ideasPlaceholder: "如果……会怎样？",
+  ideasShare: "分享点子",
+  ideasNameNudge: "这似乎提到了某个人。可以不提名字吗？",
+  ideasPostingAs: "以 {name} 的名义发布",
+  ideasPostAnonymously: "匿名发布",
+  ideasAnonNote: "任何人都无法查到作者。点子会标注为来自教师或员工，并等待管理员审核。但您的文风或细节仍可能暴露身份。",
+  ideasPending: "已提交。管理员发布后即会显示。",
+  ideasFromStaff: "一位教师或员工",
+  ideasAMember: "一位成员",
+  ideasYours: "我的",
+  ideasVotes: "{count} 票",
+  ideasUpvote: "投票支持",
+  ideasTop: "票数最多",
+  ideasNewest: "最新",
+  ideasEmpty: "还没有点子。来发第一个吧。",
+  ideasWithdraw: "撤回",
+  ideasWithdrawConfirm: "永久删除这个点子吗？",
+  ideasYourAnonymous: "您的匿名点子",
+  ideasYourAnonymousNote: "只有这台设备知道这些是您发的。",
+  ideasStatusPending: "等待审核",
+  ideasStatusApproved: "已通过，尚未发布",
+  ideasStatusLive: "已发布",
+  ideasStatusHidden: "未显示",
+  ideasClosesOn: "开放至 {date}",
+  ideasRoundClosed: "本轮已结束。",
+  ideasApprove: "通过",
+  ideasHide: "隐藏",
+  ideasRestore: "恢复",
+  ideasHideNote: "给作者的说明（可选）",
+  ideasRelease: "发布 {count} 条已通过的点子",
+  ideasReleaseNote: "一次发布多条，可避免从时间推断作者。",
+  ideasQueue: "待处理",
+  ideasQueueEmpty: "没有待处理的内容。",
+  ideasRounds: "主题征集",
+  ideasRoundQuestion: "问题",
+  ideasRoundClosesOn: "截止日期",
+  ideasRoundStart: "开始征集",
+  ideasRoundClose: "立即结束",
+  ideasModeratorsGroup: "管理员",
+  ideasStaffGroup: "教师和员工（可匿名发布）",
+  ideasGroupsNote: "每一项都是一个普通群组，成员名单在通讯录中管理。",
+  ideasNone: "无",
+  ideasNoAccess: "点子板仅供已获批准的成员使用。请在通讯录中完成访问申请。",
+  ideasError: "出错了，请重试。",
   photoOwnFamilyHint: "请只上传您自己家人的照片，不要上传别人孩子的照片。",
   myChildren: "我的孩子",
   addMyChild: "添加我的孩子",
@@ -3672,6 +3881,58 @@ const zh: Strings = {
 };
 
 const so: Strings = {
+  brandSubIdeas: "Fikrado",
+  ideasNavBoard: "Fikrado",
+  ideasNavModerate: "Maamul",
+  ideasTitle: "Fikrado",
+  ideasLead: "Fikrado gaagaaban oo ku saabsan dugsiga. U codee kuwa wanaagsan.",
+  ideasNoReply: "Halkani waa meel fikradaha si wadajir ah loogu soo bandhigo. Qoraalku ma aha codsi jawaab helaya, waxna halkan ku qoran kuma hadlayaan maamulka dugsiga.",
+  ideasRule: "Fikrado ku saabsan dugsiga, ee aan ku saabsanayn dad gaar ah.",
+  ideasOpenBoard: "Looxa furan",
+  ideasPlaceholder: "Maxaa dhacaya haddii…",
+  ideasShare: "La wadaag fikradda",
+  ideasNameNudge: "Waxay u egtahay inaad qof magacaabayso. Ma u sheegi kartaa magaca la'aantiis?",
+  ideasPostingAs: "Waxaad u qoraysaa {name}",
+  ideasPostAnonymously: "Qor magacayga la'aantiis",
+  ideasAnonNote: "Cidna ma eegi karto qofka qoray. Waxaa lagu calaamadiyaa inay ka timid macallin ama shaqaale, waxayna sugaysaa maamule. Qaabkaaga qoraalka ama faahfaahintu weli way ku muujin karaan.",
+  ideasPending: "Waa la diray. Waxay soo muuqan doontaa marka maamule sii daayo.",
+  ideasFromStaff: "Macallin ama shaqaale",
+  ideasAMember: "Xubin",
+  ideasYours: "Taada",
+  ideasVotes: "{count} cod",
+  ideasUpvote: "U codee",
+  ideasTop: "Codka ugu badan",
+  ideasNewest: "Ugu cusub",
+  ideasEmpty: "Weli fikrado ma jiraan. Noqo qofka ugu horreeya.",
+  ideasWithdraw: "La noqo",
+  ideasWithdrawConfirm: "Ma si joogto ah ayaad u tirtiraysaa fikraddan?",
+  ideasYourAnonymous: "Fikradahaaga qarsoodiga ah",
+  ideasYourAnonymousNote: "Qalabkan kaliya ayaa og in kuwani taada yihiin.",
+  ideasStatusPending: "Waxay sugaysaa eegis",
+  ideasStatusApproved: "Waa la ansixiyay, weli lama sii dayn",
+  ideasStatusLive: "Waa la daabacay",
+  ideasStatusHidden: "Lama muujinayo",
+  ideasClosesOn: "Furan ilaa {date}",
+  ideasRoundClosed: "Wareeggan waa la xiray.",
+  ideasApprove: "Ansixi",
+  ideasHide: "Qari",
+  ideasRestore: "Soo celi",
+  ideasHideNote: "Farriin qoraaga (ikhtiyaari)",
+  ideasRelease: "Daabac {count} la ansixiyay",
+  ideasReleaseNote: "In dhowr la wada daabaco waxay ka hortagtaa in waqtigu muujiyo cidda qortay.",
+  ideasQueue: "Sugaya",
+  ideasQueueEmpty: "Waxba ma sugayaan.",
+  ideasRounds: "Wareegyo mawduuc leh",
+  ideasRoundQuestion: "Su'aal",
+  ideasRoundClosesOn: "Taariikhda xiritaanka",
+  ideasRoundStart: "Bilow wareegga",
+  ideasRoundClose: "Hadda xir",
+  ideasModeratorsGroup: "Maamulayaasha",
+  ideasStaffGroup: "Macallimiinta iyo shaqaalaha (waxay u qori karaan si qarsoodi ah)",
+  ideasGroupsNote: "Mid kasta waa koox guud oo liiskeeda laga maamulo diiwaanka.",
+  ideasNone: "Midna",
+  ideasNoAccess: "Fikradaha waxaa leh xubnaha la ansixiyay. Dhammaystir codsigaaga gelitaanka ee diiwaanka.",
+  ideasError: "Wax baa qaldamay. Isku day mar kale.",
   brand: "Eisenhower",
   brandSub: "Tusmada PTO",
   brandSubCalendar: "Kalandarka PTO",
