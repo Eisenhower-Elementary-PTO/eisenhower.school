@@ -117,16 +117,25 @@ interface DayGroup {
  *  all-day events in UTC so they don't slide to the previous day. Sorts
  *  defensively so grouping is correct regardless of server ordering. */
 function groupByDay(events: PublicCalendarEventDTO[]): DayGroup[] {
-  const sorted = [...events].sort((a, b) => a.start.localeCompare(b.start));
-  const groups: DayGroup[] = [];
-  let current: DayGroup | null = null;
-  for (const e of sorted) {
+  // Bucket by key first, THEN order. Sorting on raw `start` and merging
+  // neighbours isn't enough: an all-day event starts at UTC midnight, which
+  // sorts away from the same school day's timed events, so one day split into
+  // several headings.
+  const byKey = new Map<string, DayGroup>();
+  for (const e of events) {
     const key = eventDayKey(e);
-    if (!current || current.key !== key) {
-      current = { key, head: e, events: [] };
-      groups.push(current);
+    let g = byKey.get(key);
+    if (!g) {
+      g = { key, head: e, events: [] };
+      byKey.set(key, g);
     }
-    current.events.push(e);
+    g.events.push(e);
+  }
+  const groups = [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+  for (const g of groups) {
+    // All-day first, then by start time.
+    g.events.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
+    g.head = g.events[0]!;
   }
   return groups;
 }
