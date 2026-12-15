@@ -58,6 +58,11 @@ export function Moderate() {
       {idea.status === "pending" && (
         <Btn sm onClick={() => void act(() => api.approve(idea.id))}>{t("ideasApprove")}</Btn>
       )}
+      {idea.status === "live" && (
+        <Btn sm kind={idea.isPublic ? "ghost" : "primary"} onClick={() => void act(() => api.setPublic(idea.id, !idea.isPublic))}>
+          {idea.isPublic ? t("ideasRemovePublic") : t("ideasMakePublic")}
+        </Btn>
+      )}
       <Btn sm kind="ghost" onClick={() => void act(() => api.hide(idea.id, notes[idea.id] ?? ""))}>{t("ideasHide")}</Btn>
     </div>
   );

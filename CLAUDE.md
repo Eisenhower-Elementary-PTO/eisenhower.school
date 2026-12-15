@@ -29,7 +29,8 @@ The directory is **members-only; there is no public visibility level.** The
 deliberately-open surfaces are: the front door, the calendar agenda and event
 pages, volunteer COUNTS, the sent-newsletter archive, published ICS feeds, the
 storefront, an order's status page, the PTO's explanatory pages, lost & found
-browse/claim, and the live bingo board (numbers only — `readBingoState`,
+browse/claim, and the ideas a moderator picked for the public list (no
+names, invariant 38), the live bingo board (numbers only — `readBingoState`,
 lib/bingo.ts; writes need a session). Each is served through a hand-written
 projection (invariants 12, 13, 15, 26, 33) or, for the PTO landing page, no
 read at all (invariant 28). Everything else — every volunteer NAME included —
@@ -47,7 +48,7 @@ apps/api            Hono Worker → api-directory.eisenhower.school. Serves ALL 
 apps/pto            PTO SPA → pto.eisenhower.school. Planning boards (members AND PTO-board only) in the bundle, PLUS Pages Functions serving the PUBLIC, INDEXED explanatory pages (/, /resource-center; /how-to-help 301s to /). Design system COPIED. Routing: ROUTING.md.
 apps/lostandfound   Lost & found SPA → lostandfound.eisenhower.school. Public browse/search/item/claim (open, NOT indexed) + member submit (any session; items held for review) + staff screens (roster-gated) in one bundle; no Pages Functions. Design system COPIED. Invariant 33.
 apps/bingo          Game-night bingo board (Lit, not React) → bingo.eisenhower.school. Public to WATCH (open, NOT indexed; polls /bingo-public/state); operating needs any session (PUT /bingo/state). Keeps the game's own fullscreen look — deliberately NO design-system copy, no AppShell, not in PLATFORM_APPS. Based on github.com/Meandmybadself/bingo-board; state in D1 (migration 0040). SECOND PAGE at /scan/ (vite MPA): the card checker — point a phone at ANY physical Finger-Tip shutter card (no registration; the school owns 500+) and it reads the printed numbers live, open AND through the translucent red shutters (column ranges make it a 15-way match, not OCR), fuses frames until cells settle, and referees against the called numbers; a tap fixes a misread. All vision in-browser (src/scan/), no OCR service, no new API surface. Fixture-tested: test/vision.test.ts.
-apps/ideas          Ideas SPA → ideas.eisenhower.school. Members only, noindex, not linked yet; no Pages Functions. Design system COPIED. Invariant 38.
+apps/ideas          Ideas SPA → ideas.eisenhower.school. Members, plus a read-only public list; noindex, not linked yet; no Pages Functions. Design system COPIED. Invariant 38.
 apps/redirect       One-file Worker for hostnames that only 301 (retired directory.meandmybadself.com, ptomeet.eisenhower.school). Host map in src/index.ts; each host also a custom_domain route in wrangler.toml.
 apps/api/migrations Ordered D1 SQL migrations (NNNN_name.sql). Never edit an applied migration — add a new one.
 packages/shared     Domain types (types.ts) + i18n dictionaries (i18n.ts). Imported as `@sd/shared`.
@@ -1325,10 +1326,15 @@ Worker, sharing one session:
 
 38. **An anonymous idea is anonymous because nothing records who wrote it.**
    Ideas (`ideas.eisenhower.school`, apps/ideas, routes/ideas.ts, lib/ideas.ts,
-   migration 0049): short members-only suggestions, upvoted, on an open board or
-   a dated round. No public half, noindex, and deliberately NOT yet linked from
+   migrations 0049–0050): short suggestions, upvoted, on an open board or a
+   dated round. Members only, apart from the read-only list below. Noindex, and deliberately NOT yet linked from
    anywhere (not in `PLATFORM_APPS`, not on the front door, not on `/privacy`;
    nothing new reaches a third party). No official responses, by choice.
+   - **The public list** (`/ideas-public/board`, signed-out `/` and `/public`)
+     holds only what a moderator put there one idea at a time (`public_at`, for
+     named and staff ideas alike), through `publicIdeaOf`: body, vote count,
+     round and byline. **Never a name or a date.** Hiding clears `public_at`, so
+     a restore does not quietly republish.
    - **Anonymous posting is a ROSTER** (`ideas_staff_group_id`), never the
      self-assigned `teacher`/`staff` capability, and a system admin gets no
      shortcut onto it. Moderators are a second roster

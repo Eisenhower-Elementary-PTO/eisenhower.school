@@ -6,6 +6,14 @@ import { LOCALES, type Capability, type Locale } from "./types.js";
 
 export interface Strings {
   // Ideas (apps/ideas)
+  ideasPublicLead: string;
+  ideasPublicEmpty: string;
+  ideasSignIn: string;
+  ideasPublicNote: string;
+  ideasViewPublic: string;
+  ideasMakePublic: string;
+  ideasRemovePublic: string;
+  ideasOnPublic: string;
   ideasChooseName: string;
   ideasNeedName: string;
   ideasSignAs: string;
@@ -1100,6 +1108,14 @@ const en: Strings = {
   ideasRoundReopen: "Reopen until",
   ideasChooseName: "Choose your name",
   ideasNeedName: "To post under your name, choose it. If it is missing, add yourself in the directory first.",
+  ideasPublicLead: "Ideas from the Eisenhower school community.",
+  ideasPublicEmpty: "Nothing has been shared publicly yet.",
+  ideasSignIn: "Sign in to add or vote",
+  ideasPublicNote: "A moderator may also show this on a public list, without your name.",
+  ideasViewPublic: "See the public list",
+  ideasMakePublic: "Show publicly",
+  ideasRemovePublic: "Remove from public",
+  ideasOnPublic: "Public",
   brandSubIdeas: "Ideas",
   ideasNavBoard: "Ideas",
   ideasNavModerate: "Moderate",
@@ -2095,6 +2111,14 @@ const es: Strings = {
   ideasRoundReopen: "Reabrir hasta",
   ideasChooseName: "Elija su nombre",
   ideasNeedName: "Para publicar con su nombre, elíjalo. Si no aparece, primero añádase en el directorio.",
+  ideasPublicLead: "Ideas de la comunidad escolar de Eisenhower.",
+  ideasPublicEmpty: "Todavía no se ha compartido nada públicamente.",
+  ideasSignIn: "Inicie sesión para proponer o votar",
+  ideasPublicNote: "Un moderador también puede mostrarla en una lista pública, sin su nombre.",
+  ideasViewPublic: "Ver la lista pública",
+  ideasMakePublic: "Mostrar al público",
+  ideasRemovePublic: "Quitar de la lista pública",
+  ideasOnPublic: "Pública",
   brandSubIdeas: "Ideas",
   ideasNavBoard: "Ideas",
   ideasNavModerate: "Moderar",
@@ -3033,6 +3057,14 @@ const zh: Strings = {
   ideasRoundReopen: "重新开放至",
   ideasChooseName: "请选择您的姓名",
   ideasNeedName: "要以实名发布，请选择您的姓名。如果没有，请先在通讯录中添加您本人。",
+  ideasPublicLead: "来自 Eisenhower 学校社区的点子。",
+  ideasPublicEmpty: "目前还没有公开分享的内容。",
+  ideasSignIn: "登录后即可发布或投票",
+  ideasPublicNote: "管理员也可能将其放到公开列表上，但不会显示您的姓名。",
+  ideasViewPublic: "查看公开列表",
+  ideasMakePublic: "公开显示",
+  ideasRemovePublic: "从公开列表移除",
+  ideasOnPublic: "已公开",
   brandSubIdeas: "点子",
   ideasNavBoard: "点子",
   ideasNavModerate: "审核",
@@ -3932,6 +3964,14 @@ const so: Strings = {
   ideasRoundReopen: "Dib u fur ilaa",
   ideasChooseName: "Dooro magacaaga",
   ideasNeedName: "Si aad magacaaga ugu qorto, dooro. Haddii uusan ku jirin, marka hore naftaada ku dar diiwaanka.",
+  ideasPublicLead: "Fikrado ka yimid bulshada dugsiga Eisenhower.",
+  ideasPublicEmpty: "Weli waxba si guud looma wadaagin.",
+  ideasSignIn: "Gal si aad wax ugu darto ama u codayso",
+  ideasPublicNote: "Maamuluhu sidoo kale wuxuu ku muujin karaa liis dadweyne, magacaaga la'aantiis.",
+  ideasViewPublic: "Eeg liiska dadweynaha",
+  ideasMakePublic: "Dadweynaha u muuji",
+  ideasRemovePublic: "Ka saar liiska dadweynaha",
+  ideasOnPublic: "Dadweyne",
   brandSubIdeas: "Fikrado",
   ideasNavBoard: "Fikrado",
   ideasNavModerate: "Maamul",

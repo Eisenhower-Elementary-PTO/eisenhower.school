@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { IDEA_MAX_LENGTH, type IdeaBoardDTO, type IdeaDTO, type IdeaReceipt } from "@sd/shared";
 import { Screen } from "../components/Screen.js";
 import { Btn } from "../components/atoms.js";
@@ -67,6 +68,7 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
         </label>
       )}
       {anonymous && <div className="id-notice">{t("ideasAnonNote")}</div>}
+      <p className="sd-meta">{t("ideasPublicNote")}</p>
       {!anonymous && access?.signers.length === 0 && <div className="id-notice warn">{t("ideasNeedName")}</div>}
       {error && <div className="id-notice warn">{error}</div>}
       {sent && <div className="id-notice">{t("ideasPending")}</div>}
@@ -202,6 +204,9 @@ export function Board() {
         )}
 
         <p className="sd-meta">{t("ideasNoReply")}</p>
+        <p className="sd-meta">
+          <Link className="sd-link" to="/public">{t("ideasViewPublic")}</Link>
+        </p>
       </div>
     </Screen>
   );

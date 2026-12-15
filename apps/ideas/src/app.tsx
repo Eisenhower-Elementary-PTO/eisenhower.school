@@ -6,6 +6,7 @@ import { useAccess } from "./lib/access.js";
 import { useSession } from "./lib/session.js";
 import { SignIn, CheckEmail } from "./screens/Onboarding.js";
 import { Board } from "./screens/Board.js";
+import { PublicBoard } from "./screens/PublicBoard.js";
 import { Moderate } from "./screens/Moderate.js";
 import { Settings } from "./screens/Settings.js";
 import { NoAccess } from "./screens/NoAccess.js";
@@ -52,12 +53,25 @@ function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** Signed out, the front page is the public list. */
+function Home() {
+  const { loading, me } = useSession();
+  if (loading) return <Loading />;
+  if (!me) return <PublicBoard />;
+  return (
+    <Gate need="read">
+      <Board />
+    </Gate>
+  );
+}
+
 export function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<RedirectIfAuthed><SignIn /></RedirectIfAuthed>} />
       <Route path="/check-email" element={<CheckEmail />} />
-      <Route path="/" element={<Gate need="read"><Board /></Gate>} />
+      <Route path="/" element={<Home />} />
+      <Route path="/public" element={<PublicBoard />} />
       <Route path="/moderate" element={<Gate need="moderate"><Moderate /></Gate>} />
       <Route path="/settings" element={<Gate need="admin"><Settings /></Gate>} />
       <Route path="*" element={<Navigate to="/" replace />} />

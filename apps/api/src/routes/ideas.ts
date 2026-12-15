@@ -191,11 +191,31 @@ ideas.post(
     const raw = (await json(c)).reason;
     const reason = typeof raw === "string" && raw.trim() ? cleanText(raw, REASON_MAX, "A note") : null;
     const res = await c.env.DB.prepare(
-      "UPDATE idea SET status = 'hidden', hidden_reason = ? WHERE id = ? AND status <> 'hidden'",
+      "UPDATE idea SET status = 'hidden', hidden_reason = ?, public_at = NULL WHERE id = ? AND status <> 'hidden'",
     )
       .bind(reason, param(c))
       .run();
     if (res.meta.changes) c.var.audit.push({ action: "idea.hidden", entityKind: "idea", entityId: param(c) });
+    return c.json({ ok: true });
+  }),
+);
+
+/** Put a published idea on the public list, or take it off. */
+ideas.post(
+  "/:id/public",
+  guarded(async (c) => {
+    await requireModerator(c);
+    const on = (await json(c)).public === true;
+    const res = await c.env.DB.prepare(
+      on
+        ? "UPDATE idea SET public_at = ? WHERE id = ? AND status = 'live' AND public_at IS NULL"
+        : "UPDATE idea SET public_at = NULL WHERE id = ? AND public_at IS NOT NULL",
+    )
+      .bind(...(on ? [schoolDay(c.env), param(c)] : [param(c)]))
+      .run();
+    if (res.meta.changes) {
+      c.var.audit.push({ action: on ? "idea.publicized" : "idea.unpublicized", entityKind: "idea", entityId: param(c) });
+    }
     return c.json({ ok: true });
   }),
 );

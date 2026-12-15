@@ -2574,6 +2574,8 @@ export type AuditAction =
   | "idea.hidden"
   | "idea.restored"
   | "idea.released"
+  | "idea.publicized"
+  | "idea.unpublicized"
   | "idea.round.saved"
   | "idea.roster.configured"
   /** Lost & found (migration 0033). Staff acts on items — none Slack-curated:
@@ -2668,6 +2670,22 @@ export interface IdeaDTO {
   youVoted: boolean;
   /** A named idea you wrote. Anonymous ideas are recognised only by receipt. */
   yours: boolean;
+  /** On the public list. */
+  isPublic: boolean;
+}
+
+/** What anyone on the internet gets: no names, no dates. */
+export interface PublicIdeaDTO {
+  id: string;
+  roundId: string | null;
+  body: string;
+  byline: IdeaByline;
+  votes: number;
+}
+
+export interface PublicIdeaBoardDTO {
+  rounds: IdeaRoundDTO[];
+  ideas: PublicIdeaDTO[];
 }
 
 export interface IdeaBoardDTO {

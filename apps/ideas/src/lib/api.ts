@@ -1,5 +1,5 @@
 // Thin fetch client, the same shape as every sibling app's, against the one API.
-// Everything here needs a session: Ideas has no public half.
+// Everything but `publicBoard` needs a session.
 import type {
   IdeaAccessDTO,
   IdeaBoardDTO,
@@ -8,6 +8,7 @@ import type {
   IdeaStatus,
   Locale,
   MeDTO,
+  PublicIdeaBoardDTO,
   PlatformAppKey,
   PlatformOrigins,
 } from "@sd/shared";
@@ -65,6 +66,10 @@ export const api = {
   me: () => request<MeDTO>("/me"),
   setLocale: (locale: Locale) => request<{ ok: true }>("/me/locale", send("PUT", { locale })),
   stopMasquerade: () => request<{ ok: true }>("/admin/masquerade/stop", { method: "POST" }),
+
+  publicBoard: () => request<PublicIdeaBoardDTO>("/ideas-public/board"),
+  setPublic: (id: string, on: boolean) =>
+    request<{ ok: true }>(`/ideas/${enc(id)}/public`, send("POST", { public: on })),
 
   access: () => request<IdeaAccessDTO>("/ideas/access"),
   board: () => request<IdeaBoardDTO>("/ideas/board"),

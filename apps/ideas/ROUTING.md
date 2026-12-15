@@ -1,11 +1,11 @@
 # Routing — apps/ideas
 
-`ideas.eisenhower.school` is a pure static Pages deploy, members only and
-noindex. No Functions, no `_redirects`. Nothing links to it yet.
+`ideas.eisenhower.school` is a pure static Pages deploy, noindex. No Functions, no `_redirects`. Nothing links to it yet.
 
 | Path | Who | What |
 | --- | --- | --- |
 | `/` | approved members, the two rosters | Open board and themed rounds |
+| `/` signed out, `/public` | anyone | Read-only list: moderator-picked ideas, no names |
 | `/moderate` | moderator roster, system admins | Review queue, release, rounds |
 | `/settings` | system admin | Name the two rosters |
 | `/sign-in`, `/check-email` | anyone | Magic link back to this origin |

@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { AuthContext, HonoEnv } from "../src/env.js";
 import type { AuditDraft } from "../src/lib/audit.js";
 import { ideas } from "../src/routes/ideas.js";
+import { ideasPublic } from "../src/routes/ideasPublic.js";
 import { UnauthorizedError } from "../src/middleware/session.js";
 
 interface Stmt {
@@ -187,7 +188,7 @@ describe("what is served", () => {
     const { res } = await call("GET", "/ideas/board", undefined, { rows: [row] });
     const { ideas: list } = (await res.json()) as { ideas: Record<string, unknown>[] };
     expect(Object.keys(list[0]!).sort()).toEqual(
-      ["authorName", "body", "byline", "hiddenReason", "id", "roundId", "sharedOn", "status", "votes", "youVoted", "yours"],
+      ["authorName", "body", "byline", "hiddenReason", "id", "isPublic", "roundId", "sharedOn", "status", "votes", "youVoted", "yours"],
     );
     // A moderator's note is for the author.
     expect(list[0]!.hiddenReason).toBeNull();
@@ -199,6 +200,7 @@ const MODERATOR_ROUTES: Array<[string, string]> = [
   ["POST", "/ideas/i1/approve"],
   ["POST", "/ideas/release"],
   ["POST", "/ideas/i1/hide"],
+  ["POST", "/ideas/i1/public"],
   ["POST", "/ideas/i1/restore"],
   ["POST", "/ideas/rounds"],
   ["PATCH", "/ideas/rounds/r1"],
@@ -247,5 +249,33 @@ describe("gates", () => {
   it("leave rosters and settings to system admins", async () => {
     expect((await call("GET", "/ideas/groups", undefined, { moderator: true })).res.status).toBe(403);
     expect((await call("PUT", "/ideas/settings", {}, { moderator: true })).res.status).toBe(403);
+  });
+});
+
+describe("the public list", () => {
+  it("serves no name, account or date, without a session", async () => {
+    const seen: string[] = [];
+    const row = {
+      id: "i1", round_id: null, body: "b", byline: "named", votes: 2,
+      author_user_id: "01OTHER", author_person_id: "01P", live_on: "2026-12-14", public_at: "2026-12-14",
+      hidden_reason: "note", receipt_hash: "abc",
+    };
+    const env = {
+      DB: {
+        prepare: (sql: string) => {
+          seen.push(sql);
+          return { all: async () => ({ results: sql.includes("FROM idea i") ? [row] : [] }) };
+        },
+      },
+      SCHOOL_TIMEZONE: "America/Chicago",
+    } as unknown as HonoEnv["Bindings"];
+    const app = new Hono<HonoEnv>();
+    app.route("/ideas-public", ideasPublic);
+    const res = await app.request("/ideas-public/board", {}, env);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ideas: Record<string, unknown>[] };
+    expect(Object.keys(body.ideas[0]!).sort()).toEqual(["body", "byline", "id", "roundId", "votes"]);
+    // Both halves of the gate are in the statement itself.
+    expect(seen[0]).toContain("i.status = 'live' AND i.public_at IS NOT NULL");
   });
 });

@@ -51,6 +51,7 @@ export function IdeaCard({
         <div className="id-meta">
           <span className="sd-meta">{who}</span>
           {idea.yours && <Tag tone="blue">{t("ideasYours")}</Tag>}
+          {idea.isPublic && <Tag tone="orange">{t("ideasOnPublic")}</Tag>}
           {(showStatus || idea.status !== "live") && <Tag tone="line">{t(STATUS_KEY[idea.status])}</Tag>}
           {onWithdraw && <button className="id-link" onClick={onWithdraw}>{t("ideasWithdraw")}</button>}
         </div>

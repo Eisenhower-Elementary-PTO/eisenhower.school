@@ -117,15 +117,15 @@ INSERT OR REPLACE INTO setting (key, value) VALUES
   ('ideas_moderator_group_id', 'grp_ideas_mods'), ('ideas_staff_group_id', 'grp_ideas_staff');
 INSERT INTO idea_round (id, question, closes_on, created_by, created_on) VALUES
   ('round_mornings', 'What would make mornings easier?', date('now', '+21 days'), 'usr_marcus', date('now'));
-INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (7919, 'idea_1', NULL, 'What if the library stayed open 20 minutes after school once a week?', 'named', 'usr_marcus', 'live', date('now'), date('now'));
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (7919, 'idea_1', NULL, 'What if the library stayed open 20 minutes after school once a week?', 'named', 'usr_marcus', 'per_marcus', date('now'), 'live', date('now'), date('now'));
 INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_1', 'usr_dana');
 INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_1', 'usr_marcus');
-INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (15838, 'idea_2', NULL, 'What if there were a shared shelf of spare winter gear by the front door?', 'named', 'usr_dana', 'live', date('now'), date('now'));
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (15838, 'idea_2', NULL, 'What if there were a shared shelf of spare winter gear by the front door?', 'named', 'usr_dana', 'per_dana', NULL, 'live', date('now'), date('now'));
 INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_2', 'usr_marcus');
-INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (23757, 'idea_3', NULL, 'What if indoor recess had a box of board games for each grade?', 'staff', NULL, 'live', date('now'), date('now'));
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (23757, 'idea_3', NULL, 'What if indoor recess had a box of board games for each grade?', 'staff', NULL, NULL, date('now'), 'live', date('now'), date('now'));
 INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_3', 'usr_dana');
-INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (31676, 'idea_4', NULL, 'What if older students read with younger ones on Fridays?', 'named', 'usr_marcus', 'live', date('now'), date('now'));
-INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (39595, 'idea_5', 'round_mornings', 'What if drop-off used a second door for walkers?', 'named', 'usr_dana', 'live', date('now'), date('now'));
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (31676, 'idea_4', NULL, 'What if older students read with younger ones on Fridays?', 'named', 'usr_marcus', 'per_marcus', NULL, 'live', date('now'), date('now'));
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (39595, 'idea_5', 'round_mornings', 'What if drop-off used a second door for walkers?', 'named', 'usr_dana', 'per_dana', date('now'), 'live', date('now'), date('now'));
 INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_5', 'usr_dana');
 INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_5', 'usr_marcus');
-INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, status, posted_on, live_on) VALUES (47514, 'idea_6', NULL, 'What if teachers had one quiet planning morning each month?', 'staff', NULL, 'pending', date('now'), NULL);
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (47514, 'idea_6', NULL, 'What if teachers had one quiet planning morning each month?', 'staff', NULL, NULL, NULL, 'pending', date('now'), NULL);

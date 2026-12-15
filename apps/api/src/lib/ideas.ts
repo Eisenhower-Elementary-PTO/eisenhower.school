@@ -7,7 +7,7 @@
 // that adds any of those for a 'staff' idea breaks the promise, even when the
 // value is never served.
 
-import type { IdeaAccessDTO, IdeaBoardDTO, IdeaDTO, IdeaRoundDTO, IdeaStatus, IdeaByline } from "@sd/shared";
+import type { IdeaAccessDTO, IdeaBoardDTO, IdeaDTO, IdeaRoundDTO, IdeaStatus, IdeaByline, PublicIdeaDTO, PublicIdeaBoardDTO } from "@sd/shared";
 import { IDEA_MAX_LENGTH, resolveTimeZone } from "@sd/shared";
 import type { AuthContext, Env } from "../env.js";
 import { sha256 } from "./crypto.js";
@@ -162,13 +162,14 @@ export interface IdeaRow {
   author_person_id: string | null;
   status: IdeaStatus;
   live_on: string | null;
+  public_at: string | null;
   hidden_reason: string | null;
   receipt_hash: string | null;
   votes: number;
   you_voted: number;
 }
 
-const IDEA_SELECT = `SELECT i.id, i.round_id, i.body, i.byline, i.author_user_id, i.author_person_id, i.status, i.live_on,
+const IDEA_SELECT = `SELECT i.id, i.round_id, i.body, i.byline, i.author_user_id, i.author_person_id, i.status, i.live_on, i.public_at,
        i.hidden_reason, i.receipt_hash,
        (SELECT COUNT(*) FROM idea_vote v WHERE v.idea_id = i.id) AS votes,
        EXISTS (SELECT 1 FROM idea_vote v WHERE v.idea_id = i.id AND v.user_id = ?) AS you_voted
@@ -195,6 +196,7 @@ async function ideaDtos(env: Env, auth: AuthContext, rows: IdeaRow[], seesReason
     votes: r.votes,
     youVoted: !!r.you_voted,
     yours: r.author_user_id === auth.userId,
+    isPublic: !!r.public_at,
   }));
 }
 
@@ -223,6 +225,28 @@ export async function loadQueue(env: Env, auth: AuthContext): Promise<IdeaDTO[]>
     .bind(auth.userId)
     .all<IdeaRow>();
   return ideaDtos(env, auth, rows.results, () => true);
+}
+
+type PublicRow = Pick<IdeaRow, "id" | "round_id" | "body" | "byline" | "votes">;
+
+/** The public seam, field by field. No name, no account, no date: never spread
+ *  a row into it. */
+export function publicIdeaOf(r: PublicRow): PublicIdeaDTO {
+  return { id: r.id, roundId: r.round_id, body: r.body, byline: r.byline, votes: r.votes };
+}
+
+export async function loadPublicBoard(env: Env): Promise<PublicIdeaBoardDTO> {
+  const rows = await env.DB.prepare(
+    `SELECT i.id, i.round_id, i.body, i.byline,
+            (SELECT COUNT(*) FROM idea_vote v WHERE v.idea_id = i.id) AS votes
+       FROM idea i
+      WHERE i.status = 'live' AND i.public_at IS NOT NULL
+      ORDER BY votes DESC, i.id`,
+  ).all<PublicRow>();
+  const ideas = rows.results.map(publicIdeaOf);
+  const shown = new Set(ideas.map((i) => i.roundId));
+  // Only the rounds that have something on the public list.
+  return { ideas, rounds: (await listRounds(env)).filter((r) => shown.has(r.id)) };
 }
 
 export async function ideaById(env: Env, auth: AuthContext, id: string): Promise<IdeaRow | null> {
