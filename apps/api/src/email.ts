@@ -14,6 +14,7 @@ import type { Env } from "./env.js";
 import { writeAudit, type AuditMeta } from "./lib/audit.js";
 import { sendEmail } from "./lib/email.js";
 import { forwardsFor } from "./lib/emailForward.js";
+import { emailToSlack, SLACK_ALIAS } from "./lib/emailSlack.js";
 import {
   authFailed,
   dmarcVerdict,
@@ -26,6 +27,11 @@ import {
 import { notifySlackForAudit } from "./lib/slackNotify.js";
 
 export const emailHandler: EmailExportedHandler<Env> = async (message, env, ctx) => {
+  if (message.to.split("@")[0]?.toLowerCase() === SLACK_ALIAS) {
+    await emailToSlack(message, env);
+    return;
+  }
+
   // Forwarding aliases first (admin@, pto@ — lib/emailForward.ts), and with
   // none of the intake's extra gauntlet: a forwarding alias should behave like
   // a plain Email Routing rule, which forwards what Cloudflare accepted. One

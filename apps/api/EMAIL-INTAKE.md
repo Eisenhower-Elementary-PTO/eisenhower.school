@@ -67,6 +67,16 @@ before the move and serves sitemail now):
    # value: {"admin":["meandmybadself@gmail.com"],"pto":["…","…"]}
    ```
 
+## slack@: mail posted to Slack (lib/emailSlack.ts)
+
+1. `cd apps/api && npx wrangler secret put SLACK_EMAIL_WEBHOOK_URL --env production`
+   (an incoming webhook for `#email`).
+2. Routing rule: `slack@sitemail.eisenhower.school` → Worker
+   `school-directory-api-production`.
+
+Anyone may write to it. A hard SPF/DKIM/DMARC fail is refused; attachments are
+named, not posted; long bodies are cut.
+
 ## Apex cutover to Google Workspace — DONE 2026-11-03
 
 The split is now: **`sitemail` is the app's machine channel** (Email Sending

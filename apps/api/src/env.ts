@@ -122,6 +122,9 @@ export interface Env {
    *  unconfigured mail channel does. The value is a bearer capability to
    *  post into that channel, so it lives here as a secret and is never logged. */
   SLACK_WEBHOOK_URL?: string;
+  /** Webhook for mail to slack@ (lib/emailSlack.ts). Absent, that mail is
+   *  refused. */
+  SLACK_EMAIL_WEBHOOK_URL?: string;
   /** Printful v1 API key, and the store it acts on. Absent — the default, and
    *  the case in local dev — turns the catalog and fulfilment calls off and
    *  logs them instead, exactly as an unconfigured mail channel does, so

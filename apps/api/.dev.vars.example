@@ -8,6 +8,7 @@ EMAIL_FROM="Eisenhower Directory <directory@example.com>"
 # When empty — the default — the feature is off and messages are logged to the
 # console instead, the same way unconfigured mail logs magic links.
 SLACK_WEBHOOK_URL=
+SLACK_EMAIL_WEBHOOK_URL=
 
 # ── Store (apps/store) ──────────────────────────────────────────────────────
 # All optional. Empty means the call is logged rather than made (the same

@@ -183,6 +183,8 @@ simple = { limit = 3, period = 60 }
 # Secrets (set via `wrangler secret put --env production`, or .dev.vars locally):
 #   EMAIL_FROM        — transactional From identity on the sending domain, e.g.
 #                       "Eisenhower PTO Directory <directory@sitemail.eisenhower.school>"
+#   SLACK_EMAIL_WEBHOOK_URL — Slack Incoming Webhook for mail sent to slack@
+#                       (EMAIL-INTAKE.md; unset refuses that mail)
 #   SLACK_WEBHOOK_URL — Slack Incoming Webhook for system-event notifications
 #                       (optional; the feature is off entirely when unset, and
 #                       logs to the console instead — see CLAUDE.md invariant 22)

@@ -1726,7 +1726,7 @@ const en: Strings = {
   privacyServiceTranslate:
     "Google Translate — offered on newsletter pages that are already public. Nothing members-only is ever sent to it.",
   privacyServiceAdmin:
-    "Slack — a private channel the site's administrator uses receives a notice, including the email address, when someone new signs up.",
+    "Slack — a private channel the site's administrator uses receives a notice, including the email address, when someone new signs up. Anything sent to slack@sitemail.eisenhower.school is also posted to a PTO Slack channel, including the sender’s address and the message.",
   privacyServiceAi:
     "Cloudflare Workers AI — describes lost & found photos so they can be searched, and, when a newsletter editor asks, suggests edits to a newsletter draft. Only those photos and drafts are sent to it, never anything from the directory.",
   privacyServiceFonts:
@@ -2695,7 +2695,7 @@ const es: Strings = {
   privacyServiceTranslate:
     "Google Traductor: se ofrece en páginas del boletín que ya son públicas. Nunca se le envía nada que sea solo para miembros.",
   privacyServiceAdmin:
-    "Slack: un canal privado que usa el administrador del sitio recibe un aviso, con la dirección de correo, cuando alguien nuevo se registra.",
+    "Slack: un canal privado que usa el administrador del sitio recibe un aviso, con la dirección de correo, cuando alguien nuevo se registra. Todo lo que se envíe a slack@sitemail.eisenhower.school también se publica en un canal de Slack de la PTO, incluidos la dirección del remitente y el mensaje.",
   privacyServiceAi:
     "Cloudflare Workers AI: describe las fotos de objetos perdidos para que se puedan buscar y, cuando una editora del boletín lo pide, sugiere cambios a un borrador del boletín. Solo recibe esas fotos y borradores, nunca nada del directorio.",
   privacyServiceFonts:
@@ -3639,7 +3639,7 @@ const zh: Strings = {
   privacyServiceStore:
     "Stripe 与 Printful——仅当您在商店购物时，且仅限您结账时填写的姓名和收货地址。订单绝不会与通讯录档案关联。",
   privacyServiceTranslate: "Google 翻译——仅在本已公开的通讯页面上提供。仅限成员的内容绝不会发送给它。",
-  privacyServiceAdmin: "Slack——网站管理员使用的一个私人频道，会在有新用户注册时收到通知，其中包含其邮箱地址。",
+  privacyServiceAdmin: "Slack——网站管理员使用的一个私人频道，会在有新用户注册时收到通知，其中包含其邮箱地址。发送到 slack@sitemail.eisenhower.school 的邮件也会发布到家长教师组织（PTO）的一个 Slack 频道，包括发件人地址和邮件内容。",
   privacyServiceAi:
     "Cloudflare Workers AI——为失物招领的照片生成描述以便搜索；在通讯编辑提出请求时，也会对通讯草稿提出修改建议。只会发送这些照片和草稿，绝不会发送目录中的任何内容。",
   privacyServiceFonts:
@@ -4652,7 +4652,7 @@ const so: Strings = {
   privacyServiceTranslate:
     "Google Translate — waxaa lagu bixiyaa bogagga warsidaha ee horeba u ahaa dadweyne. Wax xubnaha u gaar ah weligood looma diro.",
   privacyServiceAdmin:
-    "Slack — kanaal gaar ah oo maamulaha boggu isticmaalo ayaa hela ogeysiis, oo ay ku jirto cinwaanka iimaylka, marka qof cusub isdiiwaangeliyo.",
+    "Slack — kanaal gaar ah oo maamulaha boggu isticmaalo ayaa hela ogeysiis, oo ay ku jirto cinwaanka iimaylka, marka qof cusub isdiiwaangeliyo. Wax kasta oo loo soo diro slack@sitemail.eisenhower.school waxaa sidoo kale lagu soo dhejiyaa kanaalka Slack ee PTO, oo ay ku jiraan cinwaanka diraha iyo fariinta.",
   privacyServiceAi:
     "Cloudflare Workers AI — wuxuu sharxaa sawirrada alaabta lumay si loo raadin karo, oo marka tifaftiraha wargeysku codsado, wuxuu soo jeediyaa isbeddello lagu sameeyo qoraalka wargeyska. Waxaa loo dira kaliya sawirradaas iyo qoraalladaas, weligeedna wax ka mid ah hagaha looma diro.",
   privacyServiceFonts:
