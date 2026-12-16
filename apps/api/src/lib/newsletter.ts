@@ -679,6 +679,20 @@ export function unsubscribeUrl(env: Env, token: string | null): string {
     : `${env.NEWSLETTER_URL}/preferences`;
 }
 
+/** RFC 8058 one-click unsubscribe headers. Gmail and Yahoo expect them on bulk
+ *  mail; without them the only opt-out is a link in the body, and mail
+ *  providers treat that as a reason to spam-folder. The URL is the API's POST
+ *  endpoint (`/newsletter-public/unsubscribe/:token` — a GET there is
+ *  read-only, so scanners can't spend it). Per recipient, like the body link;
+ *  none for a test send (no token) or when `API_URL` is unset. */
+export function unsubscribeHeaders(env: Env, token: string | null): Record<string, string> | undefined {
+  if (!token || !env.API_URL) return undefined;
+  return {
+    "List-Unsubscribe": `<${env.API_URL}/newsletter-public/unsubscribe/${token}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  };
+}
+
 /** Build the message for one recipient. `to` is left empty for the caller to
  *  fill, matching every other builder in lib/email.ts. */
 export function issueEmailArgs(input: IssueEmailInput): SendArgs {
@@ -704,5 +718,6 @@ export function issueEmailArgs(input: IssueEmailInput): SendArgs {
       ? `${settings.senderName} <${settings.senderEmail}>`
       : undefined,
     replyTo: settings.replyTo ?? undefined,
+    headers: unsubscribeHeaders(env, input.unsubscribeToken),
   };
 }
