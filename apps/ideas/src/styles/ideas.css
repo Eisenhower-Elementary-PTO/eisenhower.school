@@ -2,7 +2,7 @@
    mode comes for free. */
 .id-page { padding: 16px 16px 32px; display: flex; flex-direction: column; gap: 14px; max-width: 640px; width: 100%; box-sizing: border-box; margin: 0 auto; }
 .id-compose { display: flex; flex-direction: column; gap: 10px; }
-.id-compose textarea { resize: vertical; font: inherit; font-size: 16px; height: auto; }
+.id-compose textarea { resize: vertical; font: inherit; font-size: 16px; height: auto; min-height: 112px; padding: 14px 16px; line-height: 1.45; box-sizing: border-box; }
 .id-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .id-hint { align-items: flex-start; }
 .id-count { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
