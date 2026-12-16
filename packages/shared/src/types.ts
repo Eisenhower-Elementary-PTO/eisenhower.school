@@ -2630,6 +2630,8 @@ export type AuditAction =
 
 export const IDEA_MAX_LENGTH = 280;
 export type IdeaByline = "named" | "staff";
+/** Whether a teacher/staff member or a parent/family wrote it. A category only. */
+export type IdeaAuthorRole = "teacher" | "parent";
 export type IdeaStatus = "pending" | "approved" | "live" | "hidden";
 
 export interface IdeaAccessDTO {
@@ -2659,6 +2661,7 @@ export interface IdeaDTO {
   roundId: string | null;
   body: string;
   byline: IdeaByline;
+  authorRole: IdeaAuthorRole;
   /** Null for an anonymous idea, and for a name the viewer may not see. */
   authorName: string | null;
   status: IdeaStatus;
@@ -2680,6 +2683,7 @@ export interface PublicIdeaDTO {
   roundId: string | null;
   body: string;
   byline: IdeaByline;
+  authorRole: IdeaAuthorRole;
   votes: number;
 }
 

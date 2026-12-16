@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { IdeaDTO, IdeaStatus, Locale, Strings } from "@sd/shared";
+import type { IdeaAuthorRole, IdeaDTO, IdeaStatus, Locale, Strings } from "@sd/shared";
 import { Tag } from "./atoms.js";
 import { useI18n } from "../i18n/index.js";
 
@@ -14,6 +14,37 @@ const STATUS_KEY: Record<IdeaStatus, keyof Strings> = {
   live: "ideasStatusLive",
   hidden: "ideasStatusHidden",
 };
+
+/** Who wrote it, as a category: a teacher/staff member or a parent/family. The
+ *  teacher tag is orange and the parent tag blue so the two read apart at a glance. */
+export function RoleTag({ role }: { role: IdeaAuthorRole }) {
+  const { t } = useI18n();
+  return role === "teacher" ? (
+    <Tag tone="orange" icon="school" title={t("ideasTipTeacher")}>{t("ideasRoleTeacher")}</Tag>
+  ) : (
+    <Tag tone="blue" icon="home" title={t("ideasTipParent")}>{t("ideasRoleParent")}</Tag>
+  );
+}
+
+/** The vote count in a ring. A button on the member board, a plain tally on the
+ *  public list. */
+export function VoteRing({ votes, label, tip, voted, disabled, onClick }: { votes: number; label: string; tip: string; voted?: boolean; disabled?: boolean; onClick?: () => void }) {
+  const inner = (
+    <>
+      <svg className="id-ring-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 20V5M5 11.5 12 4.5l7 7" />
+      </svg>
+      <strong>{votes}</strong>
+    </>
+  );
+  return onClick ? (
+    <button className="id-ring" aria-pressed={voted} aria-label={label} title={tip} disabled={disabled} onClick={onClick}>
+      {inner}
+    </button>
+  ) : (
+    <div className="id-ring static" role="img" aria-label={label} title={tip}>{inner}</div>
+  );
+}
 
 export function IdeaCard({
   idea,
@@ -34,26 +65,25 @@ export function IdeaCard({
   const who = idea.byline === "staff" ? t("ideasFromStaff") : (idea.authorName ?? t("ideasAMember"));
   return (
     <article className="sd-card id-card">
-      {onVote && idea.status === "live" && (
-        <button
-          className="id-vote"
-          aria-pressed={idea.youVoted}
-          aria-label={`${t("ideasUpvote")} · ${t("ideasVotes", { count: idea.votes })}`}
+      {idea.status === "live" && (
+        <VoteRing
+          votes={idea.votes}
+          voted={idea.youVoted}
           disabled={closed}
           onClick={onVote}
-        >
-          <span aria-hidden="true">▲</span>
-          <strong>{idea.votes}</strong>
-        </button>
+          label={`${t("ideasUpvote")} · ${t("ideasVotes", { count: idea.votes })}`}
+          tip={onVote ? t("ideasTipVote") : t("ideasTipVotes")}
+        />
       )}
       <div className="id-body">
         <p className="id-text">{idea.body}</p>
         <div className="id-meta">
+          <RoleTag role={idea.authorRole} />
           <span className="sd-meta">{who}</span>
-          {idea.yours && <Tag tone="blue">{t("ideasYours")}</Tag>}
-          {idea.isPublic && <Tag tone="orange">{t("ideasOnPublic")}</Tag>}
-          {(showStatus || idea.status !== "live") && <Tag tone="line">{t(STATUS_KEY[idea.status])}</Tag>}
-          {onWithdraw && <button className="id-link" onClick={onWithdraw}>{t("ideasWithdraw")}</button>}
+          {idea.yours && <Tag tone="blue" title={t("ideasTipYours")}>{t("ideasYours")}</Tag>}
+          {idea.isPublic && <Tag tone="orange" title={t("ideasTipPublic")}>{t("ideasOnPublic")}</Tag>}
+          {(showStatus || idea.status !== "live") && <Tag tone="line" title={t("ideasTipStatus")}>{t(STATUS_KEY[idea.status])}</Tag>}
+          {onWithdraw && <button className="id-link" title={t("ideasTipWithdraw")} onClick={onWithdraw}>{t("ideasWithdraw")}</button>}
         </div>
         {idea.hiddenReason && <div className="id-notice warn">{idea.hiddenReason}</div>}
         {children}

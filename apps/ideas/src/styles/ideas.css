@@ -14,17 +14,27 @@
   color: var(--ink-2); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; text-align: left;
 }
 .id-chip[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-tint); color: var(--ink); }
-.id-card { display: flex; gap: 12px; padding: 13px; align-items: flex-start; flex-shrink: 0; }
-.id-vote {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-width: 46px; min-height: 52px; border-radius: 10px; border: 1px solid var(--line-2);
-  background: var(--paper); color: var(--ink-2); cursor: pointer; font: inherit; font-size: 13px;
+/* One rhythm inside a card: 16px on every side, 14px between the ring and the
+   text, 10px between the lines of text. */
+.id-card { display: flex; gap: 14px; padding: 16px 88px 16px 16px; align-items: flex-start; flex-shrink: 0; }
+.id-ring {
+  flex: none; width: 60px; height: 60px; box-sizing: border-box; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  border: 1px solid var(--blue-tint-2); background: var(--blue-tint); color: var(--blue-700);
+  font: inherit; line-height: 1; padding: 0;
 }
-.id-vote[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: var(--on-brand); }
-.id-vote:disabled { cursor: default; opacity: 0.55; }
-.id-chip:focus-visible, .id-vote:focus-visible, .id-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.id-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.id-text { margin: 0; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.id-ring strong { display: block; font-size: 20px; font-weight: 800; line-height: 1; }
+/* An up arrow (stem and head), drawn as an SVG so it sits in exact geometry —
+   the glyph's side bearings would never centre it with the count. */
+.id-ring-arrow { display: block; flex: none; margin: 0 0 2px; color: #12c26b; }
+.id-ring[aria-pressed="true"] .id-ring-arrow { color: var(--on-brand); }
+button.id-ring { cursor: pointer; }
+.id-ring[aria-pressed="true"] { background: var(--blue); color: var(--on-brand); }
+.id-ring:disabled { cursor: default; opacity: 0.55; }
+.id-ring.static { cursor: default; }
+.id-chip:focus-visible, .id-ring:focus-visible, .id-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.id-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.id-text { margin: 0; padding-top: 2px; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .id-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .id-link { border: 0; background: none; padding: 0; color: var(--ink-3); text-decoration: underline; cursor: pointer; font: inherit; font-size: 12.5px; }
 .id-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -33,4 +43,11 @@
 .id-empty { text-align: center; padding: 24px 0; }
 .id-sign { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .id-sign .sd-input { width: auto; min-width: 0; }
-.id-tally { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 46px; color: var(--ink-3); font-size: 13px; }
+/* Masthead: the front door's recipe — mono dateline, heavy headline with an
+   orange underline, plain lead — on a paper band. */
+.id-mast { flex: none; }
+.id-mast-in { max-width: 640px; margin: 0 auto; box-sizing: border-box; padding: 28px 16px 26px; }
+.id-mast-title { margin: 0 0 14px; font-size: clamp(1.9rem, 6.5vw, 2.9rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.12; text-wrap: balance; }
+.id-mast-fine { font-size: 0.8em; }
+.id-mast-lead { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+@media (min-width: 920px) { .id-mast-in { padding: 44px 16px 38px; } }

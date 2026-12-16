@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import type { PublicIdeaBoardDTO, PublicIdeaDTO } from "@sd/shared";
 import { Screen } from "../components/Screen.js";
 import { Btn } from "../components/atoms.js";
+import { RoleTag, VoteRing } from "../components/IdeaCard.js";
 import { api } from "../lib/api.js";
 import { useSession } from "../lib/session.js";
 import { useI18n } from "../i18n/index.js";
@@ -21,13 +22,12 @@ export function PublicBoard() {
 
   const card = (idea: PublicIdeaDTO) => (
     <article key={idea.id} className="sd-card id-card">
-      <div className="id-tally" aria-label={t("ideasVotes", { count: idea.votes })}>
-        <span aria-hidden="true">▲</span>
-        <strong>{idea.votes}</strong>
-      </div>
+      <VoteRing votes={idea.votes} label={t("ideasVotes", { count: idea.votes })} tip={t("ideasTipVotes")} />
       <div className="id-body">
         <p className="id-text">{idea.body}</p>
-        {idea.byline === "staff" && <span className="sd-meta">{t("ideasFromStaff")}</span>}
+        <div className="id-meta">
+          <RoleTag role={idea.authorRole} />
+        </div>
       </div>
     </article>
   );
@@ -36,7 +36,6 @@ export function PublicBoard() {
   return (
     <Screen active="board" title={t("ideasTitle")}>
       <div className="id-page">
-        <p className="sd-lead">{t("ideasPublicLead")}</p>
         {!me && (
           <div>
             <Btn onClick={() => navigate("/sign-in")}>{t("ideasSignIn")}</Btn>

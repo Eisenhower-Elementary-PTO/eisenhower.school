@@ -6,7 +6,6 @@ import { LOCALES, type Capability, type Locale } from "./types.js";
 
 export interface Strings {
   // Ideas (apps/ideas)
-  ideasPublicLead: string;
   ideasPublicEmpty: string;
   ideasSignIn: string;
   ideasPublicNote: string;
@@ -41,6 +40,30 @@ export interface Strings {
   ideasPending: string;
   ideasFromStaff: string;
   ideasAMember: string;
+  ideasRoleTeacher: string;
+  ideasRoleParent: string;
+  ideasQuestion: string;
+  ideasTipVote: string;
+  ideasTipVotes: string;
+  ideasTipTeacher: string;
+  ideasTipParent: string;
+  ideasTipYours: string;
+  ideasTipPublic: string;
+  ideasTipStatus: string;
+  ideasTipWithdraw: string;
+  ideasTipTop: string;
+  ideasTipNewest: string;
+  ideasTipOpenBoard: string;
+  ideasTipRound: string;
+  ideasTipShare: string;
+  ideasTipViewPublic: string;
+  ideasTipApprove: string;
+  ideasTipHide: string;
+  ideasTipRestore: string;
+  ideasTipMakePublic: string;
+  ideasTipRemovePublic: string;
+  ideasTipRelease: string;
+  ideasCommunityBody: string;
   ideasYours: string;
   ideasVotes: string;
   ideasUpvote: string;
@@ -1108,7 +1131,6 @@ const en: Strings = {
   ideasRoundReopen: "Reopen until",
   ideasChooseName: "Choose your name",
   ideasNeedName: "To post under your name, choose it. If it is missing, add yourself in the directory first.",
-  ideasPublicLead: "Ideas from the Eisenhower school community.",
   ideasPublicEmpty: "Nothing has been shared publicly yet.",
   ideasSignIn: "Sign in to add or vote",
   ideasPublicNote: "A moderator may also show this on a public list, without your name.",
@@ -1132,6 +1154,30 @@ const en: Strings = {
   ideasPending: "Sent. It will appear after a moderator releases it.",
   ideasFromStaff: "A teacher or staff member",
   ideasAMember: "A member",
+  ideasRoleTeacher: "A teacher or staff",
+  ideasRoleParent: "A parent or family",
+  ideasTipVote: "Vote for this idea. Click again to take your vote back.",
+  ideasTipVotes: "How many votes this idea has",
+  ideasTipTeacher: "Written by a teacher or staff member",
+  ideasTipParent: "Written by a parent or family member",
+  ideasTipYours: "You wrote this idea",
+  ideasTipPublic: "A moderator put this on the public list, which anyone can read",
+  ideasTipStatus: "Where this idea is in the review process",
+  ideasTipWithdraw: "Take your idea down. This cannot be undone.",
+  ideasTipTop: "Show the most-voted ideas first",
+  ideasTipNewest: "Show the most recently shared ideas first",
+  ideasTipOpenBoard: "Ideas that are not tied to a particular question",
+  ideasTipRound: "Ideas for this question",
+  ideasTipShare: "Post your idea. A moderator may look at it first.",
+  ideasTipViewPublic: "The list anyone can read without signing in",
+  ideasTipApprove: "Approve this idea. It goes live at the next release.",
+  ideasTipHide: "Hide this idea from the board. The note explains why.",
+  ideasTipRestore: "Put this idea back on the board",
+  ideasTipMakePublic: "Add this idea to the public list. Names are never shown there.",
+  ideasTipRemovePublic: "Take this idea off the public list",
+  ideasTipRelease: "Make all approved ideas live at once",
+  ideasQuestion: "How can Eisenhower Elementary be better?",
+  ideasCommunityBody: "Not directly run or endorsed by Eisenhower Elementary or the Hopkins School District.",
   ideasYours: "Yours",
   ideasVotes: "{count} votes",
   ideasUpvote: "Vote up",
@@ -2111,7 +2157,6 @@ const es: Strings = {
   ideasRoundReopen: "Reabrir hasta",
   ideasChooseName: "Elija su nombre",
   ideasNeedName: "Para publicar con su nombre, elíjalo. Si no aparece, primero añádase en el directorio.",
-  ideasPublicLead: "Ideas de la comunidad escolar de Eisenhower.",
   ideasPublicEmpty: "Todavía no se ha compartido nada públicamente.",
   ideasSignIn: "Inicie sesión para proponer o votar",
   ideasPublicNote: "Un moderador también puede mostrarla en una lista pública, sin su nombre.",
@@ -2135,6 +2180,30 @@ const es: Strings = {
   ideasPending: "Enviada. Aparecerá cuando un moderador la publique.",
   ideasFromStaff: "Un maestro o miembro del personal",
   ideasAMember: "Un miembro",
+  ideasRoleTeacher: "Maestro o personal",
+  ideasRoleParent: "Padre, madre o familia",
+  ideasTipVote: "Vote por esta idea. Haga clic de nuevo para retirar su voto.",
+  ideasTipVotes: "Cuántos votos tiene esta idea",
+  ideasTipTeacher: "Escrita por un maestro o miembro del personal",
+  ideasTipParent: "Escrita por un padre, madre o familiar",
+  ideasTipYours: "Usted escribió esta idea",
+  ideasTipPublic: "Un moderador la puso en la lista pública, que cualquiera puede leer",
+  ideasTipStatus: "En qué punto de la revisión está esta idea",
+  ideasTipWithdraw: "Retire su idea. No se puede deshacer.",
+  ideasTipTop: "Mostrar primero las ideas con más votos",
+  ideasTipNewest: "Mostrar primero las ideas más recientes",
+  ideasTipOpenBoard: "Ideas que no están ligadas a una pregunta",
+  ideasTipRound: "Ideas para esta pregunta",
+  ideasTipShare: "Publique su idea. Un moderador puede revisarla antes.",
+  ideasTipViewPublic: "La lista que cualquiera puede leer sin iniciar sesión",
+  ideasTipApprove: "Aprobar esta idea. Se publicará en la siguiente publicación.",
+  ideasTipHide: "Ocultar esta idea del tablero. La nota explica por qué.",
+  ideasTipRestore: "Volver a poner esta idea en el tablero",
+  ideasTipMakePublic: "Añadir esta idea a la lista pública. Allí nunca se muestran nombres.",
+  ideasTipRemovePublic: "Quitar esta idea de la lista pública",
+  ideasTipRelease: "Publicar de una vez todas las ideas aprobadas",
+  ideasQuestion: "¿Cómo puede mejorar Eisenhower Elementary?",
+  ideasCommunityBody: "No lo administra ni lo avala directamente Eisenhower Elementary ni el Distrito Escolar de Hopkins.",
   ideasYours: "Suya",
   ideasVotes: "{count} votos",
   ideasUpvote: "Votar a favor",
@@ -3057,7 +3126,6 @@ const zh: Strings = {
   ideasRoundReopen: "重新开放至",
   ideasChooseName: "请选择您的姓名",
   ideasNeedName: "要以实名发布，请选择您的姓名。如果没有，请先在通讯录中添加您本人。",
-  ideasPublicLead: "来自 Eisenhower 学校社区的点子。",
   ideasPublicEmpty: "目前还没有公开分享的内容。",
   ideasSignIn: "登录后即可发布或投票",
   ideasPublicNote: "管理员也可能将其放到公开列表上，但不会显示您的姓名。",
@@ -3081,6 +3149,30 @@ const zh: Strings = {
   ideasPending: "已提交。管理员发布后即会显示。",
   ideasFromStaff: "一位教师或员工",
   ideasAMember: "一位成员",
+  ideasRoleTeacher: "教师或员工",
+  ideasRoleParent: "家长或家庭",
+  ideasTipVote: "为这个点子投票。再点一次可撤回投票。",
+  ideasTipVotes: "这个点子的得票数",
+  ideasTipTeacher: "由教师或员工撰写",
+  ideasTipParent: "由家长或家庭成员撰写",
+  ideasTipYours: "这是你写的点子",
+  ideasTipPublic: "版主已将其放入任何人都能阅读的公开列表",
+  ideasTipStatus: "这个点子目前的审核进度",
+  ideasTipWithdraw: "撤下你的点子。此操作无法撤销。",
+  ideasTipTop: "先显示得票最多的点子",
+  ideasTipNewest: "先显示最新分享的点子",
+  ideasTipOpenBoard: "不针对特定问题的点子",
+  ideasTipRound: "针对这个问题的点子",
+  ideasTipShare: "发布你的点子。版主可能会先审阅。",
+  ideasTipViewPublic: "无需登录任何人都能阅读的列表",
+  ideasTipApprove: "批准这个点子。它将在下次发布时上线。",
+  ideasTipHide: "从看板隐藏这个点子。备注说明原因。",
+  ideasTipRestore: "将这个点子放回看板",
+  ideasTipMakePublic: "把这个点子加入公开列表。那里从不显示姓名。",
+  ideasTipRemovePublic: "把这个点子从公开列表移除",
+  ideasTipRelease: "一次性发布所有已批准的点子",
+  ideasQuestion: "Eisenhower Elementary 怎样才能更好？",
+  ideasCommunityBody: "并非由 Eisenhower Elementary 或 Hopkins 学区直接运营或认可。",
   ideasYours: "我的",
   ideasVotes: "{count} 票",
   ideasUpvote: "投票支持",
@@ -3964,7 +4056,6 @@ const so: Strings = {
   ideasRoundReopen: "Dib u fur ilaa",
   ideasChooseName: "Dooro magacaaga",
   ideasNeedName: "Si aad magacaaga ugu qorto, dooro. Haddii uusan ku jirin, marka hore naftaada ku dar diiwaanka.",
-  ideasPublicLead: "Fikrado ka yimid bulshada dugsiga Eisenhower.",
   ideasPublicEmpty: "Weli waxba si guud looma wadaagin.",
   ideasSignIn: "Gal si aad wax ugu darto ama u codayso",
   ideasPublicNote: "Maamuluhu sidoo kale wuxuu ku muujin karaa liis dadweyne, magacaaga la'aantiis.",
@@ -3988,6 +4079,30 @@ const so: Strings = {
   ideasPending: "Waa la diray. Waxay soo muuqan doontaa marka maamule sii daayo.",
   ideasFromStaff: "Macallin ama shaqaale",
   ideasAMember: "Xubin",
+  ideasRoleTeacher: "Macallin ama shaqaale",
+  ideasRoleParent: "Waalid ama qoys",
+  ideasTipVote: "U codee fikraddan. Mar kale riix si aad codkaaga u celiso.",
+  ideasTipVotes: "Tirada codadka fikraddan",
+  ideasTipTeacher: "Waxaa qoray macallin ama shaqaale",
+  ideasTipParent: "Waxaa qoray waalid ama xubin qoys",
+  ideasTipYours: "Adigaa qoray fikraddan",
+  ideasTipPublic: "Habaysane ayaa ku dhejiyay liiska dadweynaha, qof walba wuu akhrin karaa",
+  ideasTipStatus: "Halka fikraddan marayso hubinta",
+  ideasTipWithdraw: "Ka qaad fikradaada. Taas dib looma celin karo.",
+  ideasTipTop: "Marka hore tus fikradaha codadka ugu badan",
+  ideasTipNewest: "Marka hore tus fikradaha ugu dambeeyay",
+  ideasTipOpenBoard: "Fikrado aan ku xirnayn su’aal gaar ah",
+  ideasTipRound: "Fikradaha su’aashan",
+  ideasTipShare: "Dhig fikradaada. Habaysane ayaa laga yaabaa inuu marka hore eego.",
+  ideasTipViewPublic: "Liiska qof walba akhrin karo isagoo aan gelin",
+  ideasTipApprove: "Ogolow fikraddan. Waxay noqon doontaa mid nool markii xigta ee la sii daayo.",
+  ideasTipHide: "Ka qari fikraddan guddiga. Qoraalku wuxuu sharxayaa sababta.",
+  ideasTipRestore: "Dib ugu celi fikraddan guddiga",
+  ideasTipMakePublic: "Ku dar fikraddan liiska dadweynaha. Magacyo lagu muujin maayo.",
+  ideasTipRemovePublic: "Ka saar fikraddan liiska dadweynaha",
+  ideasTipRelease: "Hal mar nool ka dhig dhammaan fikradaha la ogolaaday",
+  ideasQuestion: "Sidee ayey Eisenhower Elementary u noqon kartaa mid ka wanaagsan?",
+  ideasCommunityBody: "Si toos ah uma maamulaan, mana ansixiyaan Eisenhower Elementary ama Degmada Dugsiyada Hopkins.",
   ideasYours: "Taada",
   ideasVotes: "{count} cod",
   ideasUpvote: "U codee",

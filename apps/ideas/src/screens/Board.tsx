@@ -86,7 +86,7 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
             </select>
           </label>
         )}
-        <Btn type="submit" disabled={busy || length === 0 || length > IDEA_MAX_LENGTH || (!anonymous && !signAs)}>{t("ideasShare")}</Btn>
+        <Btn type="submit" title={t("ideasTipShare")} disabled={busy || length === 0 || length > IDEA_MAX_LENGTH || (!anonymous && !signAs)}>{t("ideasShare")}</Btn>
       </div>
     </form>
   );
@@ -151,9 +151,9 @@ export function Board() {
 
         {board && board.rounds.length > 0 && (
           <div className="id-chips">
-            <button className="id-chip" aria-pressed={!round} onClick={() => setRoundId(null)}>{t("ideasOpenBoard")}</button>
+            <button className="id-chip" title={t("ideasTipOpenBoard")} aria-pressed={!round} onClick={() => setRoundId(null)}>{t("ideasOpenBoard")}</button>
             {board.rounds.map((r) => (
-              <button key={r.id} className="id-chip" aria-pressed={round?.id === r.id} onClick={() => setRoundId(r.id)}>
+              <button key={r.id} className="id-chip" title={t("ideasTipRound")} aria-pressed={round?.id === r.id} onClick={() => setRoundId(r.id)}>
                 {r.question}
               </button>
             ))}
@@ -173,8 +173,8 @@ export function Board() {
         {error && <div className="id-notice warn">{error}</div>}
 
         <div className="id-chips">
-          <button className="id-chip" aria-pressed={!newest} onClick={() => setNewest(false)}>{t("ideasTop")}</button>
-          <button className="id-chip" aria-pressed={newest} onClick={() => setNewest(true)}>{t("ideasNewest")}</button>
+          <button className="id-chip" title={t("ideasTipTop")} aria-pressed={!newest} onClick={() => setNewest(false)}>{t("ideasTop")}</button>
+          <button className="id-chip" title={t("ideasTipNewest")} aria-pressed={newest} onClick={() => setNewest(true)}>{t("ideasNewest")}</button>
         </div>
 
         {board && ordered.length === 0 && <p className="sd-meta id-empty">{t("ideasEmpty")}</p>}
@@ -205,7 +205,7 @@ export function Board() {
 
         <p className="sd-meta">{t("ideasNoReply")}</p>
         <p className="sd-meta">
-          <Link className="sd-link" to="/public">{t("ideasViewPublic")}</Link>
+          <Link className="sd-link" to="/public" title={t("ideasTipViewPublic")}>{t("ideasViewPublic")}</Link>
         </p>
       </div>
     </Screen>

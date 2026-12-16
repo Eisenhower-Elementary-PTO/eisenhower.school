@@ -7,6 +7,7 @@ import { Icon } from "./Icon.js";
 import { Avatar } from "./atoms.js";
 import { AccountSheet, LanguageSheet, LanguageButton } from "./Sheets.js";
 import { MasqueradeBanner, navItems, type NavKey } from "./AppShell.js";
+import { Masthead } from "./Masthead.js";
 import { SiteFooter } from "./SiteFooter.js";
 import { PlatformNav } from "./AppSwitcher.js";
 import { useI18n } from "../i18n/index.js";
@@ -88,6 +89,7 @@ export function DesktopShell({
           )}
         </header>
         <div className="sd-deskbody">
+          <Masthead />
           {children}
           {/* Last child of the flex column, so its `margin-top: auto` pins it to
               the bottom of the viewport on a short page and simply follows the

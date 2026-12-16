@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { AppShell, BottomNav, type NavKey } from "./AppShell.js";
 import { DesktopShell } from "./DesktopShell.js";
 import { ScreenHeader } from "./parts.js";
+import { Masthead } from "./Masthead.js";
 import { SiteFooter } from "./SiteFooter.js";
 import { useIsDesktop } from "../lib/useIsDesktop.js";
 
@@ -46,6 +47,7 @@ export function Screen({
         }}
       />
       <div className="sd-scroll" style={{ display: "flex", flexDirection: "column" }}>
+        <Masthead />
         {children}
         <SiteFooter style={{ padding: "8px 16px 20px" }} />
       </div>

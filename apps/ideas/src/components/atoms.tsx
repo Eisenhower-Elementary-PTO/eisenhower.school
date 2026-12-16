@@ -65,6 +65,7 @@ export function Btn({
   disabled,
   onClick,
   type = "button",
+  title,
 }: {
   children: ReactNode;
   kind?: "primary" | "secondary" | "ghost" | "orange";
@@ -76,11 +77,13 @@ export function Btn({
   disabled?: boolean;
   onClick?: () => void;
   type?: "button" | "submit";
+  /** Native tooltip. */
+  title?: string;
 }) {
   const cls = `sd-btn sd-btn-${kind}${sm ? " sd-btn-sm" : ""}${block ? " block" : ""}`;
   const isz = sm ? 16 : 18;
   return (
-    <button className={cls} style={style} disabled={disabled} onClick={onClick} type={type}>
+    <button className={cls} style={style} disabled={disabled} onClick={onClick} type={type} title={title}>
       {icon && <Icon name={icon} size={isz} />}
       {children}
       {iconRight && <Icon name={iconRight} size={isz} />}
@@ -92,13 +95,16 @@ export function Tag({
   children,
   tone = "",
   icon,
+  title,
 }: {
   children: ReactNode;
   tone?: "" | "blue" | "orange" | "line";
   icon?: IconName;
+  /** Native tooltip. */
+  title?: string;
 }) {
   return (
-    <span className={`sd-tag ${tone}`}>
+    <span className={`sd-tag ${tone}`} title={title}>
       {icon && <Icon name={icon} size={12} stroke={2} />}
       {children}
     </span>

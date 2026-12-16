@@ -56,14 +56,14 @@ export function Moderate() {
         onChange={(e) => setNotes({ ...notes, [idea.id]: e.target.value })}
       />
       {idea.status === "pending" && (
-        <Btn sm onClick={() => void act(() => api.approve(idea.id))}>{t("ideasApprove")}</Btn>
+        <Btn sm title={t("ideasTipApprove")} onClick={() => void act(() => api.approve(idea.id))}>{t("ideasApprove")}</Btn>
       )}
       {idea.status === "live" && (
-        <Btn sm kind={idea.isPublic ? "ghost" : "primary"} onClick={() => void act(() => api.setPublic(idea.id, !idea.isPublic))}>
+        <Btn sm kind={idea.isPublic ? "ghost" : "primary"} title={idea.isPublic ? t("ideasTipRemovePublic") : t("ideasTipMakePublic")} onClick={() => void act(() => api.setPublic(idea.id, !idea.isPublic))}>
           {idea.isPublic ? t("ideasRemovePublic") : t("ideasMakePublic")}
         </Btn>
       )}
-      <Btn sm kind="ghost" onClick={() => void act(() => api.hide(idea.id, notes[idea.id] ?? ""))}>{t("ideasHide")}</Btn>
+      <Btn sm kind="ghost" title={t("ideasTipHide")} onClick={() => void act(() => api.hide(idea.id, notes[idea.id] ?? ""))}>{t("ideasHide")}</Btn>
     </div>
   );
 
@@ -79,7 +79,7 @@ export function Moderate() {
         ))}
         {approved > 0 && (
           <div>
-            <Btn onClick={() => void act(() => api.release())}>{t("ideasRelease", { count: approved })}</Btn>
+            <Btn title={t("ideasTipRelease")} onClick={() => void act(() => api.release())}>{t("ideasRelease", { count: approved })}</Btn>
             <p className="sd-meta" style={{ marginTop: 6 }}>{t("ideasReleaseNote")}</p>
           </div>
         )}
@@ -147,7 +147,7 @@ export function Moderate() {
           <IdeaCard key={idea.id} idea={idea}>
             {roundTag(idea)}
             <div className="id-actions">
-              <Btn sm kind="ghost" onClick={() => void act(() => api.restore(idea.id))}>{t("ideasRestore")}</Btn>
+              <Btn sm kind="ghost" title={t("ideasTipRestore")} onClick={() => void act(() => api.restore(idea.id))}>{t("ideasRestore")}</Btn>
             </div>
           </IdeaCard>
         ))}

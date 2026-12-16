@@ -7,7 +7,7 @@
 // that adds any of those for a 'staff' idea breaks the promise, even when the
 // value is never served.
 
-import type { IdeaAccessDTO, IdeaBoardDTO, IdeaDTO, IdeaRoundDTO, IdeaStatus, IdeaByline, PublicIdeaDTO, PublicIdeaBoardDTO } from "@sd/shared";
+import type { IdeaAccessDTO, IdeaBoardDTO, IdeaDTO, IdeaRoundDTO, IdeaStatus, IdeaByline, IdeaAuthorRole, PublicIdeaDTO, PublicIdeaBoardDTO } from "@sd/shared";
 import { IDEA_MAX_LENGTH, resolveTimeZone } from "@sd/shared";
 import type { AuthContext, Env } from "../env.js";
 import { sha256 } from "./crypto.js";
@@ -175,6 +175,30 @@ const IDEA_SELECT = `SELECT i.id, i.round_id, i.body, i.byline, i.author_user_id
        EXISTS (SELECT 1 FROM idea_vote v WHERE v.idea_id = i.id AND v.user_id = ?) AS you_voted
   FROM idea i`;
 
+/** Which side of the school wrote it: an anonymous staff idea is a teacher's by
+ *  construction; a named one is a teacher's when the Person it is signed as holds
+ *  the teacher/staff capability, else a parent's. Reads `capability_grant` only,
+ *  never `person`. A category, not a name. */
+function roleOf(byline: IdeaByline, teacher: boolean): IdeaAuthorRole {
+  return byline === "staff" || teacher ? "teacher" : "parent";
+}
+
+async function teacherPersonIds(env: Env, ids: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  const unique = [...new Set(ids)];
+  for (let i = 0; i < unique.length; i += 90) {
+    const chunk = unique.slice(i, i + 90);
+    const rows = await env.DB.prepare(
+      `SELECT DISTINCT person_id FROM capability_grant
+        WHERE capability IN ('teacher', 'staff') AND person_id IN (${chunk.map(() => "?").join(",")})`,
+    )
+      .bind(...chunk)
+      .all<{ person_id: string }>();
+    for (const r of rows.results) out.add(r.person_id);
+  }
+  return out;
+}
+
 /** The one projection, field by field: `author_user_id` and `receipt_hash`
  *  never leave the server. */
 async function ideaDtos(env: Env, auth: AuthContext, rows: IdeaRow[], seesReason: (r: IdeaRow) => boolean): Promise<IdeaDTO[]> {
@@ -184,11 +208,16 @@ async function ideaDtos(env: Env, auth: AuthContext, rows: IdeaRow[], seesReason
     rows.flatMap((r) => (r.author_person_id ? [r.author_person_id] : [])),
     new Set(rows.flatMap((r) => (r.author_user_id === auth.userId && r.author_person_id ? [r.author_person_id] : []))),
   );
+  const teachers = await teacherPersonIds(
+    env,
+    rows.flatMap((r) => (r.byline === "named" && r.author_person_id ? [r.author_person_id] : [])),
+  );
   return rows.map((r) => ({
     id: r.id,
     roundId: r.round_id,
     body: r.body,
     byline: r.byline,
+    authorRole: roleOf(r.byline, r.author_person_id ? teachers.has(r.author_person_id) : false),
     authorName: r.author_person_id ? (names.get(r.author_person_id) ?? null) : null,
     status: r.status,
     sharedOn: r.live_on,
@@ -227,17 +256,19 @@ export async function loadQueue(env: Env, auth: AuthContext): Promise<IdeaDTO[]>
   return ideaDtos(env, auth, rows.results, () => true);
 }
 
-type PublicRow = Pick<IdeaRow, "id" | "round_id" | "body" | "byline" | "votes">;
+type PublicRow = Pick<IdeaRow, "id" | "round_id" | "body" | "byline" | "votes"> & { is_teacher?: number };
 
 /** The public seam, field by field. No name, no account, no date: never spread
  *  a row into it. */
 export function publicIdeaOf(r: PublicRow): PublicIdeaDTO {
-  return { id: r.id, roundId: r.round_id, body: r.body, byline: r.byline, votes: r.votes };
+  return { id: r.id, roundId: r.round_id, body: r.body, byline: r.byline, authorRole: roleOf(r.byline, !!r.is_teacher), votes: r.votes };
 }
 
 export async function loadPublicBoard(env: Env): Promise<PublicIdeaBoardDTO> {
   const rows = await env.DB.prepare(
     `SELECT i.id, i.round_id, i.body, i.byline,
+            EXISTS (SELECT 1 FROM capability_grant g WHERE g.person_id = i.author_person_id
+                     AND g.capability IN ('teacher', 'staff')) AS is_teacher,
             (SELECT COUNT(*) FROM idea_vote v WHERE v.idea_id = i.id) AS votes
        FROM idea i
       WHERE i.status = 'live' AND i.public_at IS NOT NULL

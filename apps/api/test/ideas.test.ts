@@ -188,7 +188,7 @@ describe("what is served", () => {
     const { res } = await call("GET", "/ideas/board", undefined, { rows: [row] });
     const { ideas: list } = (await res.json()) as { ideas: Record<string, unknown>[] };
     expect(Object.keys(list[0]!).sort()).toEqual(
-      ["authorName", "body", "byline", "hiddenReason", "id", "isPublic", "roundId", "sharedOn", "status", "votes", "youVoted", "yours"],
+      ["authorName", "authorRole", "body", "byline", "hiddenReason", "id", "isPublic", "roundId", "sharedOn", "status", "votes", "youVoted", "yours"],
     );
     // A moderator's note is for the author.
     expect(list[0]!.hiddenReason).toBeNull();
@@ -274,7 +274,7 @@ describe("the public list", () => {
     const res = await app.request("/ideas-public/board", {}, env);
     expect(res.status).toBe(200);
     const body = (await res.json()) as { ideas: Record<string, unknown>[] };
-    expect(Object.keys(body.ideas[0]!).sort()).toEqual(["body", "byline", "id", "roundId", "votes"]);
+    expect(Object.keys(body.ideas[0]!).sort()).toEqual(["authorRole", "body", "byline", "id", "roundId", "votes"]);
     // Both halves of the gate are in the statement itself.
     expect(seen[0]).toContain("i.status = 'live' AND i.public_at IS NOT NULL");
   });
