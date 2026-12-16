@@ -56,7 +56,7 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
           setSent(false);
         }}
       />
-      <div className="id-row">
+      <div className="id-row id-hint">
         <span className="sd-meta">{t("ideasRule")}</span>
         <span className={`sd-meta id-count${length > IDEA_MAX_LENGTH ? " over" : ""}`}>{IDEA_MAX_LENGTH - length}</span>
       </div>
@@ -72,7 +72,7 @@ function Compose({ roundId, onPosted }: { roundId: string | null; onPosted: () =
       {!anonymous && access?.signers.length === 0 && <div className="id-notice warn">{t("ideasNeedName")}</div>}
       {error && <div className="id-notice warn">{error}</div>}
       {sent && <div className="id-notice">{t("ideasPending")}</div>}
-      <div className="id-row">
+      <div className="id-row id-foot">
         {anonymous ? (
           <span className="sd-meta">{t("ideasFromStaff")}</span>
         ) : (
