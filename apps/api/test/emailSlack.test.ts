@@ -55,6 +55,22 @@ describe("slack@ intake", () => {
     for (const m of [unset, spoofed, down]) expect(m.rejected()).not.toBeNull();
   });
 
+  it("cuts the district footer however it is wrapped or quoted", () => {
+    const footer =
+      "This electronic mail transmission may contain private or confidential data and is intended only for the person named. If you are not the intended recipient, you are notified that disclosing, copying, distributing, or taking any action in reliance on the contents of this information is strictly prohibited. If you received this message in error, please notify the sender, and delete it. Hopkins Public Schools reserves the right to monitor and review, without further consent, any messages created, sent, or received on its electronic mail system.";
+    const quoted = `> ${footer.replace(/(.{60}\S*) /g, "$1\r\n> ")}`;
+    const base = { from: "a@x.com", subject: "s", attachments: [] };
+    for (const mail of [
+      { text: `Hi\n\n${footer}\n\nReply\n${quoted}` },
+      { html: `<p>Hi</p><div>${footer.replace("intended only", "intended<br>only")}</div><p>Reply</p>` },
+    ]) {
+      const out = slackTextOf({ ...base, ...mail });
+      expect(out).toContain("Hi");
+      expect(out).toContain("Reply");
+      expect(out).not.toMatch(/electronic|Hopkins|prohibited/);
+    }
+  });
+
   it("reads an HTML-only message, cuts a long one, and names attachments", () => {
     const base = { from: "a@x.com", subject: "", attachments: ["flyer.pdf"] };
     expect(slackTextOf({ ...base, html: "<p>One</p><p>Two</p>" })).toContain("One\nTwo");

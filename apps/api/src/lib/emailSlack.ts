@@ -17,6 +17,18 @@ const MAX_BODY = 3000;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/** Legal footers cut from the post. Matched word for word, but across any
+ *  line wrapping or reply quoting, and every time one repeats in a thread. */
+const FOOTERS = [
+  "This electronic mail transmission may contain private or confidential data and is intended only for the person named. If you are not the intended recipient, you are notified that disclosing, copying, distributing, or taking any action in reliance on the contents of this information is strictly prohibited. If you received this message in error, please notify the sender, and delete it. Hopkins Public Schools reserves the right to monitor and review, without further consent, any messages created, sent, or received on its electronic mail system.",
+].map((footer) => {
+  const words = footer.split(" ").map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  // Gaps may hold whitespace, ">" quote marks and "*" bold marks.
+  return new RegExp(`[>* \\t]*${words.join("[\\s>*]+")}\\**`, "gi");
+});
+
+const stripFooters = (body: string) => FOOTERS.reduce((s, re) => s.replace(re, ""), body);
+
 /** Plain text of an HTML-only message. Output is escaped afterwards, so this
  *  only has to be readable, not a sanitizer. */
 const textOfHtml = (html: string) =>
@@ -38,8 +50,8 @@ export function slackTextOf(mail: {
   html?: string;
   attachments: string[];
 }): string {
-  const body = (mail.text?.trim() ? mail.text : textOfHtml(mail.html ?? ""))
-    .replace(/\r\n/g, "\n")
+  const raw = mail.text?.trim() ? mail.text : textOfHtml(mail.html ?? "");
+  const body = stripFooters(raw.replace(/\r\n/g, "\n"))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   const shown = body.length > MAX_BODY ? `${body.slice(0, MAX_BODY)}\n… (cut off)` : body;
