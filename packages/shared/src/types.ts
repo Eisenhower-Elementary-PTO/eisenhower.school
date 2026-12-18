@@ -766,6 +766,9 @@ export interface AdminUserDTO {
   disabled: boolean;
   /** ISO-8601, or null while active. */
   disabledAt: string | null;
+  /** Directory-access state (invariant 32). Only the users list fills it;
+   *  system admins always read `approved`. */
+  access?: DirectoryAccessState;
 }
 
 /** What permanently deleting a User would remove — a dry run, computed on

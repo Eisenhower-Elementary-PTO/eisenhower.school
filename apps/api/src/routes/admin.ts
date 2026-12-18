@@ -148,6 +148,7 @@ admin.get("/users", async (c) => {
   if (!auth.isSystemAdmin) return c.json({ error: "forbidden" }, 403);
   const rows = await c.env.DB.prepare(
     `SELECT u.id, u.email, u.is_system_admin, u.disabled_at,
+            u.access_submitted_at, u.access_approved_at, u.access_declined_at,
             (SELECT COUNT(*) FROM control ctl WHERE ctl.user_id = u.id) AS person_count
      FROM user u
      ORDER BY (u.disabled_at IS NOT NULL), u.email`,
@@ -156,6 +157,9 @@ admin.get("/users", async (c) => {
     email: string;
     is_system_admin: number;
     disabled_at: string | null;
+    access_submitted_at: string | null;
+    access_approved_at: string | null;
+    access_declined_at: string | null;
     person_count: number;
   }>();
   return c.json({
@@ -166,6 +170,7 @@ admin.get("/users", async (c) => {
       personCount: u.person_count,
       disabled: u.disabled_at !== null,
       disabledAt: u.disabled_at,
+      access: accessStateOf(u, u.is_system_admin === 1),
     })),
   });
 });
