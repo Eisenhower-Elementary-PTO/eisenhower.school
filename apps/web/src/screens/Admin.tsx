@@ -593,6 +593,11 @@ export function Admin() {
     new URLSearchParams(window.location.search).get("tab") === "access" ? "access" : "users",
   );
   const [impactFor, setImpactFor] = useState<AdminUserDTO | null>(null);
+  const [userQuery, setUserQuery] = useState("");
+  const shownUsers = (() => {
+    const q = userQuery.trim().toLowerCase();
+    return q ? users.filter((u) => u.email.toLowerCase().includes(q)) : users;
+  })();
 
   const loadUsers = () => void api.adminUsers().then((r) => setUsers(r.users)).catch(() => setUsers([]));
   useEffect(() => {
@@ -664,6 +669,22 @@ export function Admin() {
       loadUsers();
     } catch {
       setUsersError(`Couldn't ${next ? "disable" : "re-enable"} that account.`);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** Grant or deny directory access straight from the list. Same route as the
+   *  Access queue, so approving also promotes the account's classroom
+   *  placements and the decision is audited. */
+  const setAccess = async (userId: string, approve: boolean) => {
+    setBusy(`access:${userId}`);
+    setUsersError(null);
+    try {
+      const r = await api.decideAccess(userId, approve);
+      setUsers((list) => list.map((u) => (u.id === userId ? { ...u, access: r.state } : u)));
+    } catch {
+      setUsersError(`Couldn't ${approve ? "grant" : "deny"} directory access for that account.`);
     } finally {
       setBusy(null);
     }
@@ -806,8 +827,20 @@ export function Admin() {
       {/* Users + masquerade */}
       <div style={{ marginTop: 18 }}>
         <SectLabel>Members &amp; sign-in accounts</SectLabel>
+        <div style={{ position: "relative", marginTop: 9 }}>
+          <Icon name="search" size={17} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "var(--ink-3)" }} />
+          <input
+            className="sd-input"
+            type="search"
+            aria-label="Search users"
+            placeholder="Search users by email"
+            value={userQuery}
+            onChange={(e) => setUserQuery(e.target.value)}
+            style={{ paddingLeft: 38 }}
+          />
+        </div>
         <div className="sd-card sd-card-pad" style={{ marginTop: 9, paddingTop: 4, paddingBottom: 4 }}>
-          {users.map((u) => {
+          {shownUsers.map((u) => {
             const isSelf = u.id === me?.user.id;
             return (
               <div key={u.id} className="sd-mrow">
@@ -818,6 +851,17 @@ export function Admin() {
                     {u.isSystemAdmin && <Tag tone="line"><Icon name="shield" size={11} stroke={2} />Admin</Tag>}
                     {isSelf && <Tag tone="blue">You</Tag>}
                     {u.disabled && <Tag tone="orange">Disabled</Tag>}
+                    {!u.isSystemAdmin && u.access && (
+                      <Tag tone={u.access === "approved" ? "blue" : "line"}>
+                        {u.access === "approved"
+                          ? "Directory access"
+                          : u.access === "declined"
+                            ? "Access denied"
+                            : u.access === "pending"
+                              ? "Access requested"
+                              : "No access"}
+                      </Tag>
+                    )}
                   </div>
                   <div className="sd-meta">
                     {u.personCount} {u.personCount === 1 ? "person" : "people"}
@@ -834,6 +878,19 @@ export function Admin() {
                     {/* A disabled account can't be acted on until it's back —
                         masquerading as one is already refused server-side, and
                         changing the role of someone who can't sign in is noise. */}
+                    {!u.disabled && !u.isSystemAdmin && u.access && (
+                      <IconBtn
+                        name={u.access === "approved" ? "lock" : "check"}
+                        label={u.access === "approved" ? "Deny directory access" : "Grant directory access"}
+                        title={
+                          u.access === "approved"
+                            ? "Withdraw this account's access to the directory. Reversible; they keep the calendar, newsletter and their own family."
+                            : "Let this account read the directory."
+                        }
+                        disabled={busy === `access:${u.id}`}
+                        onClick={() => void setAccess(u.id, u.access !== "approved")}
+                      />
+                    )}
                     {!u.disabled && (
                       <>
                         <IconBtn
@@ -883,6 +940,9 @@ export function Admin() {
             );
           })}
           {users.length === 0 && <div className="sd-meta" style={{ padding: "12px 0" }}>No users.</div>}
+          {users.length > 0 && shownUsers.length === 0 && (
+            <div className="sd-meta" style={{ padding: "12px 0" }}>No users match "{userQuery.trim()}".</div>
+          )}
           {usersError && <div className="sd-meta" style={{ padding: "4px 0", color: "var(--warn)" }}>{usersError}</div>}
           <div className="sd-meta" style={{ padding: "8px 0 4px", lineHeight: 1.4 }}>
             Admins get the full console — this list, masquerade, import, and the audit log.
