@@ -9,3 +9,6 @@ out
 # Remotion agent skills: reinstall with `npx remotion skills add`
 .agents
 .claude
+
+# Music stays local (public repo)
+public/music.m4a
