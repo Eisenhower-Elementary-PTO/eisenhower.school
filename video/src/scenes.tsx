@@ -71,21 +71,6 @@ export const Vote = ({ duration }: { duration: number }) => {
   );
 };
 
-export const Staff = ({ duration }: { duration: number }) => (
-  <Scene duration={duration}>
-    <Rise><Headline size={80}>Staff can share <Marked>without their name</Marked>, so every voice has room.</Headline></Rise>
-    <Rise at={14} style={{ width: "100%" }}>
-      <Card style={{ display: "flex", gap: 40 }}>
-        <VoteRing votes={19} />
-        <div>
-          <div style={{ fontSize: 50, lineHeight: 1.35, marginBottom: 30 }}>More quiet spots for reading at lunch.</div>
-          <Tag tone="orange">A teacher or staff</Tag>
-        </div>
-      </Card>
-    </Rise>
-  </Scene>
-);
-
 export const Close = ({ duration }: { duration: number }) => (
   <Scene duration={duration} bg={C.paper} last>
     <Rise><Headline size={100}>Good ideas start with <Marked>you.</Marked></Headline></Rise>
