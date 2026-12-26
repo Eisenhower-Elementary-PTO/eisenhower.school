@@ -31,13 +31,13 @@ export const Write = ({ duration }: { duration: number }) => {
       <Rise><Headline>Jot it down. <Marked>Add your name.</Marked></Headline></Rise>
       <Rise at={8} style={{ width: "100%" }}>
         <Card>
-          <div style={{ border: `4px solid ${C.blue}`, borderRadius: 26, padding: 34, height: 290, fontSize: 52, lineHeight: 1.4 }}>
+          <div style={{ border: `4px solid ${C.blue}`, borderRadius: 26, padding: "24px 30px", height: 196, fontSize: 48, lineHeight: 1.4 }}>
             {typed || <span style={{ color: C.ink3 }}>What if…</span>}
           </div>
-          <Rise at={100} style={{ marginTop: 34, fontSize: 40, color: C.ink2 }}>
+          <Rise at={100} style={{ marginTop: 24, fontSize: 40, color: C.ink2 }}>
             Sign as <strong style={{ color: C.ink, marginLeft: 16 }}>Sam P.</strong>
           </Rise>
-          <div style={{ marginTop: 34, background: C.blue, color: C.paper, borderRadius: 28, padding: "30px 0", textAlign: "center", fontSize: 46, fontWeight: 800, scale: pressed ? "0.96" : "1" }}>
+          <div style={{ marginTop: 24, background: C.blue, color: C.paper, borderRadius: 28, padding: "22px 0", textAlign: "center", fontSize: 46, fontWeight: 800, scale: pressed ? "0.96" : "1" }}>
             Share idea
           </div>
         </Card>

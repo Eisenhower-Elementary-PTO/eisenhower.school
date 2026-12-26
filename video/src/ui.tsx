@@ -27,7 +27,7 @@ export const Scene: React.FC<{ duration: number; bg?: string; last?: boolean; ch
   const out = last ? 1 : interpolate(frame, [duration - 8, duration], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: bg }}>
-      <AbsoluteFill style={{ opacity: out, padding: "140px 80px", justifyContent: "center", alignItems: "center", gap: 72, textAlign: "center" }}>
+      <AbsoluteFill style={{ opacity: out, padding: "60px 80px", justifyContent: "center", alignItems: "center", gap: 44, textAlign: "center" }}>
         {children}
       </AbsoluteFill>
     </AbsoluteFill>
@@ -43,7 +43,7 @@ export const Marked: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 );
 
 export const Card: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({ children, style }) => (
-  <div style={{ width: "100%", background: C.paper, borderRadius: 40, padding: 48, boxShadow: "0 4px 12px rgba(20,30,40,.06), 0 24px 70px rgba(20,30,40,.10)", textAlign: "left", ...style }}>
+  <div style={{ width: "100%", background: C.paper, borderRadius: 40, padding: 40, boxShadow: "0 4px 12px rgba(20,30,40,.06), 0 24px 70px rgba(20,30,40,.10)", textAlign: "left", ...style }}>
     {children}
   </div>
 );
