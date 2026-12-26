@@ -76,7 +76,7 @@ export const Close = ({ duration }: { duration: number }) => (
     </Rise>
     <Rise at={32}>
       <div style={{ fontSize: 34, lineHeight: 1.5, color: C.ink2, maxWidth: 800 }}>
-        A community project. Not directly run or endorsed by Eisenhower Elementary or the Hopkins School District.
+        A Project of the Eisenhower PTO
       </div>
     </Rise>
   </Scene>
