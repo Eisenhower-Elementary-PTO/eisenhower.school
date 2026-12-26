@@ -11,12 +11,7 @@ export const Hook = ({ duration }: { duration: number }) => (
 export const Place = ({ duration }: { duration: number }) => (
   <Scene duration={duration} bg={C.blue}>
     <Rise><Headline color={C.paper} size={104}>Now there’s a place for it.</Headline></Rise>
-    <Rise at={28}>
-      <Card style={{ textAlign: "center" }}>
-        <Headline size={64}>How can Eisenhower Elementary be <Marked>better?</Marked></Headline>
-      </Card>
-    </Rise>
-    <Rise at={50}><div style={{ fontSize: 50, fontWeight: 700, color: C.paper }}>ideas.eisenhower.school</div></Rise>
+    <Rise at={28}><div style={{ fontSize: 50, fontWeight: 700, color: C.paper }}>ideas.eisenhower.school</div></Rise>
   </Scene>
 );
 
