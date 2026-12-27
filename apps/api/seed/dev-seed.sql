@@ -129,3 +129,47 @@ INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_pers
 INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_5', 'usr_dana');
 INSERT INTO idea_vote (idea_id, user_id) VALUES ('idea_5', 'usr_marcus');
 INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (47514, 'idea_6', NULL, 'What if teachers had one quiet planning morning each month?', 'staff', NULL, NULL, NULL, 'pending', date('now'), NULL);
+
+-- Ideas demo data: extra approved accounts that exist only to cast votes, and a fuller board.
+-- Voters have no Person and are never served (votes are counts only, invariant 38).
+INSERT INTO user (id, email, email_verified_at, is_system_admin, created_at, access_submitted_at, access_approved_at) VALUES
+  ('usr_demo01', 'demo01@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo02', 'demo02@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo03', 'demo03@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo04', 'demo04@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo05', 'demo05@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo06', 'demo06@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo07', 'demo07@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo08', 'demo08@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo09', 'demo09@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo10', 'demo10@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo11', 'demo11@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo12', 'demo12@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo13', 'demo13@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z'),
+  ('usr_demo14', 'demo14@eisenhower.edu', '2025-01-01T00:00:00.000Z', 0, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z');
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (55433, 'idea_7', NULL, 'What if the pickup line had numbered cones so families know where to wait?', 'named', 'usr_dana', 'per_dana', date('now'), 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_7', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 13;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (63352, 'idea_8', NULL, 'What if we had a lost-and-found fashion show at conferences so kids reclaim their stuff?', 'named', 'usr_marcus', 'per_marcus', NULL, 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_8', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 4;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (71271, 'idea_9', NULL, 'What if the PTO ran a used-book swap every spring?', 'named', 'usr_dana', 'per_dana', date('now'), 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_9', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 11;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (79190, 'idea_10', NULL, 'What if the garden got a rain barrel and each grade adopted a bed?', 'staff', NULL, NULL, date('now'), 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_10', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 9;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (87109, 'idea_11', NULL, 'What if the gym stayed open for free play on early-release Fridays?', 'named', 'usr_marcus', 'per_marcus', NULL, 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_11', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 7;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (95028, 'idea_12', NULL, 'What if the school newsletter had a student-written corner?', 'staff', NULL, NULL, NULL, 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_12', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 6;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (102947, 'idea_13', NULL, 'What if we had a walking school bus from the park on Tuesdays and Thursdays?', 'named', 'usr_dana', 'per_dana', date('now'), 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_13', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 12;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (110866, 'idea_14', NULL, 'What if the cafeteria offered a no-nut table with a clear sign?', 'named', 'usr_marcus', 'per_marcus', NULL, 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_14', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 5;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (118785, 'idea_15', NULL, 'What if the playground had shade sails over the benches?', 'named', 'usr_dana', 'per_dana', NULL, 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_15', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 10;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (126704, 'idea_16', 'round_mornings', 'What if the front office posted the day''s schedule on a screen by the door?', 'named', 'usr_marcus', 'per_marcus', date('now'), 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_16', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 8;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (134623, 'idea_17', 'round_mornings', 'What if there were a quiet corner in the library for kids who arrive early?', 'staff', NULL, NULL, date('now'), 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_17', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 11;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (142542, 'idea_18', 'round_mornings', 'What if a volunteer greeter helped kids find their line at the bell?', 'named', 'usr_dana', 'per_dana', NULL, 'live', date('now'), date('now'));
+INSERT INTO idea_vote (idea_id, user_id) SELECT 'idea_18', id FROM user WHERE id LIKE 'usr_demo%' ORDER BY id LIMIT 3;
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (150461, 'idea_19', NULL, 'What if the staff room had a suggestion box that went straight to this board?', 'staff', NULL, NULL, NULL, 'pending', date('now'), NULL);
+INSERT INTO idea (rowid, id, round_id, body, byline, author_user_id, author_person_id, public_at, status, posted_on, live_on) VALUES (158380, 'idea_20', 'round_mornings', 'What if breakfast carts rolled to the classrooms for late arrivals?', 'staff', NULL, NULL, NULL, 'approved', date('now'), NULL);
