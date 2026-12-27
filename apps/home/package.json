@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --port 5176",
+    "dev": "wrangler dev --port 5176 --inspector-port 9230",
     "deploy": "wrangler deploy --env production",
     "build": "wrangler deploy --dry-run --outdir dist --env production",
     "typecheck": "tsc -p tsconfig.json --noEmit",
