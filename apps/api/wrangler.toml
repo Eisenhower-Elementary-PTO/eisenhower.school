@@ -180,6 +180,17 @@ name = "IDEA_LIMIT"
 namespace_id = "1002"
 simple = { limit = 3, period = 60 }
 
+# The store's anonymous cart, quote and checkout calls: per address, then all.
+[[ratelimits]]
+name = "STORE_LIMIT"
+namespace_id = "1003"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "STORE_GLOBAL_LIMIT"
+namespace_id = "1004"
+simple = { limit = 60, period = 60 }
+
 # Secrets (set via `wrangler secret put --env production`, or .dev.vars locally):
 #   EMAIL_FROM        — transactional From identity on the sending domain, e.g.
 #                       "Eisenhower PTO Directory <directory@sitemail.eisenhower.school>"
@@ -284,6 +295,17 @@ simple = { limit = 60, period = 60 }
 name = "IDEA_LIMIT"
 namespace_id = "1002"
 simple = { limit = 3, period = 60 }
+
+# The store's anonymous cart, quote and checkout calls: per address, then all.
+[[env.production.ratelimits]]
+name = "STORE_LIMIT"
+namespace_id = "1003"
+simple = { limit = 20, period = 60 }
+
+[[env.production.ratelimits]]
+name = "STORE_GLOBAL_LIMIT"
+namespace_id = "1004"
+simple = { limit = 60, period = 60 }
 
 # Custom domain — wrangler provisions the DNS record + cert on deploy (zone is
 # on this account).

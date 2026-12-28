@@ -1799,6 +1799,8 @@ export interface PublicStoreOrderDTO {
 export interface StoreOrderDTO {
   id: string;
   status: StoreOrderStatus;
+  /** Paid with a Stripe test card: Printful holds it as an unbilled draft. */
+  testMode: boolean;
   userId: string | null;
   email: string;
   lines: StoreLineDTO[];

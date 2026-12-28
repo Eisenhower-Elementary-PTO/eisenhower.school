@@ -30,7 +30,7 @@ import { writeAudit } from "./audit.js";
 import { sha256 } from "./crypto.js";
 import { sendEmail } from "./email.js";
 import { ulid } from "./ids.js";
-import { createOrder } from "./printful.js";
+import { confirmOrder, createOrder, findOrder, type PrintfulRemoteOrder } from "./printful.js";
 import { notifySlackForAudit } from "./slackNotify.js";
 import { assertLinesStillSellable, printfulIdsForLines, StoreError } from "./store.js";
 import type { QuotePayload } from "./storeQuote.js";
@@ -258,6 +258,13 @@ export function orderStatusOf(row: StoreOrderRow): PublicStoreOrderDTO {
   };
 }
 
+/** Whether real money paid for this order. Stripe names it in the session id,
+ *  so it is fixed per order: switching the key from test to live cannot turn an
+ *  old test order into a billed print run. */
+export function isLivePayment(row: Pick<StoreOrderRow, "stripe_session_id">): boolean {
+  return row.stripe_session_id?.startsWith("cs_live_") ?? false;
+}
+
 /** The admin view. Also hand-written — the row carries the status-token hash,
  *  and an admin screen has no business holding one. */
 export function orderDto(row: StoreOrderRow): StoreOrderDTO {
@@ -265,6 +272,7 @@ export function orderDto(row: StoreOrderRow): StoreOrderDTO {
     id: row.id,
     status: row.status,
     userId: row.user_id,
+    testMode: !isLivePayment(row),
     email: row.email,
     lines: lines(row),
     shippingAddress: address(row),
@@ -364,7 +372,8 @@ export async function startCheckout(
       postalCode: quote.address.postalCode,
       country: quote.address.country,
     },
-    successUrl: `${env.STORE_URL}/o/${token}`,
+    // `?new=1` tells the page to empty the cart; the emailed link omits it.
+    successUrl: `${env.STORE_URL}/o/${token}?new=1`,
     cancelUrl: `${env.STORE_URL}/cart`,
   });
 
@@ -454,9 +463,47 @@ export async function submitOrder(env: Env, orderId: string): Promise<void> {
   }
 
   try {
-    const ship = address(row);
-    const items = await printfulIdsForLines(env, lines(row));
-    const result = await createOrder(env, {
+    const live = isLivePayment(row);
+    // Asked first: if an earlier attempt reached Printful and only the answer
+    // was lost, creating again is refused as a duplicate external_id forever.
+    const found = await findOrder(env, `@${row.id}`);
+    if (!found.ok) throw new Error(found.error);
+    let remote = found.value;
+
+    if (!remote) remote = await createRemoteOrder(env, row, live);
+    else if (live && (remote.status === "draft" || remote.status === "failed")) {
+      const confirmed = await confirmOrder(env, remote.id);
+      if (!confirmed.ok) throw new Error(confirmed.error);
+      remote = confirmed.value;
+    }
+
+    await env.DB.prepare(
+      `UPDATE store_order
+          SET status = 'submitted', printful_order_id = ?, submitted_at = ?,
+              last_submit_error = NULL, updated_at = ?
+        WHERE id = ? AND status = 'submitting'`,
+    )
+      .bind(remote.id, nowIso(), nowIso(), orderId)
+      .run();
+
+    // Printful has it and will not make it. No retry can change that.
+    const problem = remoteProblem(remote.status);
+    if (problem) await flagPrintfulProblem(env, remote.id, problem, null);
+  } catch (err) {
+    await recordSubmitFailure(env, orderId, err);
+  }
+}
+
+async function createRemoteOrder(
+  env: Env,
+  row: StoreOrderRow,
+  live: boolean,
+): Promise<PrintfulRemoteOrder> {
+  const ship = address(row);
+  const items = await printfulIdsForLines(env, lines(row));
+  const result = await createOrder(
+    env,
+    {
       externalId: row.id,
       // Exactly the rate that was quoted and charged, never re-derived: a
       // cheaper method chosen here would be a different parcel than the one the
@@ -474,34 +521,86 @@ export async function submitOrder(env: Env, orderId: string): Promise<void> {
         phone: ship.phone ?? null,
       },
       items,
-    });
-    if (!result.ok) throw new Error(result.error);
+    },
+    { confirm: live },
+  );
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+}
 
-    await env.DB.prepare(
-      `UPDATE store_order
-          SET status = 'submitted', printful_order_id = ?, submitted_at = ?,
-              last_submit_error = NULL, updated_at = ?
-        WHERE id = ? AND status = 'submitting'`,
-    )
-      .bind(result.value.printfulOrderId, nowIso(), nowIso(), orderId)
-      .run();
-  } catch (err) {
-    await recordSubmitFailure(env, orderId, err);
-  }
+// ── Trouble at Printful ─────────────────────────────────────────────────────
+
+export type PrintfulProblem = "failed" | "on hold" | "canceled";
+
+export function remoteProblem(status: string): PrintfulProblem | null {
+  if (status === "onhold") return "on hold";
+  return status === "failed" || status === "canceled" ? status : null;
+}
+
+/** Move a submitted order to `fulfillment_failed` because Printful stopped it.
+ *  Returns false when it was not `submitted`, so a redelivered webhook alerts
+ *  once. With no request to ride on (`push` null) the audit row and the Slack
+ *  line are written here. */
+export async function flagPrintfulProblem(
+  env: Env,
+  printfulOrderId: string,
+  problem: PrintfulProblem,
+  push: ((draft: AuditDraft) => void) | null,
+): Promise<boolean> {
+  const res = await env.DB.prepare(
+    `UPDATE store_order SET status = 'fulfillment_failed', last_submit_error = ?, updated_at = ?
+      WHERE printful_order_id = ? AND status = 'submitted'`,
+  )
+    .bind(`Printful reports this order ${problem}.`, nowIso(), printfulOrderId)
+    .run();
+  if (!res.meta || res.meta.changes === 0) return false;
+
+  const row = await env.DB.prepare(`${SELECT_ORDER} WHERE printful_order_id = ?`)
+    .bind(printfulOrderId)
+    .first<StoreOrderRow>();
+  const draft: AuditDraft = {
+    action: "store.order.fulfillment_failed",
+    entityKind: "store_order",
+    entityId: row?.id ?? null,
+    detail: { problem, printfulOrderId },
+    notify: { totalCents: row?.total_cents ?? 0, problem },
+  };
+  if (push) push(draft);
+  else await announce(env, draft);
+  return true;
+}
+
+/** A hold lifted in Printful's dashboard: the order is moving again. */
+export async function clearPrintfulProblem(env: Env, printfulOrderId: string): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE store_order SET status = 'submitted', last_submit_error = NULL, updated_at = ?
+      WHERE printful_order_id = ? AND status = 'fulfillment_failed'`,
+  )
+    .bind(nowIso(), printfulOrderId)
+    .run();
+}
+
+async function announce(env: Env, draft: AuditDraft): Promise<void> {
+  await writeAudit(env, draft, SYSTEM_META).catch((e) =>
+    console.error("[store] failed to write fulfillment_failed audit", e),
+  );
+  await notifySlackForAudit(env, [draft], SYSTEM_META);
 }
 
 async function recordSubmitFailure(env: Env, orderId: string, err: unknown): Promise<void> {
   const message = (err instanceof Error ? err.message : String(err)).slice(0, 300);
   const row = await orderById(env, orderId);
-  const attempts = row?.submit_attempts ?? MAX_SUBMIT_ATTEMPTS;
+  // Printful's rate limit says nothing about this order, so it costs no attempt.
+  const limited = message.startsWith("429");
+  const attempts = (row?.submit_attempts ?? MAX_SUBMIT_ATTEMPTS) - (limited ? 1 : 0);
   const givingUp = attempts >= MAX_SUBMIT_ATTEMPTS;
   const now = nowIso();
 
   await env.DB.prepare(
-    `UPDATE store_order SET status = ?, last_submit_error = ?, updated_at = ?
+    `UPDATE store_order SET status = ?, last_submit_error = ?, submit_attempts = ?, updated_at = ?
       WHERE id = ? AND status = 'submitting'`,
   )
-    .bind(givingUp ? "fulfillment_failed" : "paid", message, now, orderId)
+    .bind(givingUp ? "fulfillment_failed" : "paid", message, attempts, now, orderId)
     .run();
 
   console.error(`[store] submit failed for ${orderId} (attempt ${attempts}): ${message}`);
@@ -517,10 +616,7 @@ async function recordSubmitFailure(env: Env, orderId: string, err: unknown): Pro
     detail: { error: message, attempts },
     notify: { totalCents: row?.total_cents ?? 0, attempts },
   };
-  await writeAudit(env, draft, SYSTEM_META).catch((e) =>
-    console.error("[store] failed to write fulfillment_failed audit", e),
-  );
-  await notifySlackForAudit(env, [draft], SYSTEM_META);
+  await announce(env, draft);
 }
 
 /**
@@ -565,7 +661,7 @@ export async function markShipped(
     `UPDATE store_order
         SET status = 'shipped', tracking_number = ?, tracking_url = ?, carrier = ?,
             fulfillment_status = 'fulfilled', shipped_at = ?, updated_at = ?
-      WHERE printful_order_id = ? AND status = 'submitted'`,
+      WHERE printful_order_id = ? AND status IN ('submitted', 'fulfillment_failed')`,
   )
     .bind(tracking.number, tracking.url, tracking.carrier, now, now, printfulOrderId)
     .run();

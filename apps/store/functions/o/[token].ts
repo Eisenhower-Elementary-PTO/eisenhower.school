@@ -83,7 +83,12 @@ ${footer(t, "/", locale)}
       ? `      <p>${escapeHtml(t("storeTracking"))}: ${escapeHtml(order.trackingNumber)}</p>`
       : "";
 
-  const body = `    <div class="st-wrap">
+  // Stripe's success_url carries ?new=1. The key is lib/cart.ts's.
+  const emptyCart = url.searchParams.has("new")
+    ? `    <script>try { localStorage.removeItem("sd_store_cart"); } catch (e) {}</script>\n`
+    : "";
+
+  const body = `${emptyCart}    <div class="st-wrap">
 ${header(t, SCHOOL, locale)}
       <h1 class="st-h1">${escapeHtml(t("storeOrderTitle"))}</h1>
       <div class="st-status">

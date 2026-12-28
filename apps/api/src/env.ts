@@ -79,6 +79,10 @@ export interface Env {
   /** Burst limit on posting an idea (invariant 38). In-memory at the edge,
    *  so it leaves no record of who posted. Absent means off. */
   IDEA_LIMIT?: RateLimit;
+  /** Per-address and instance-wide limits on the store's anonymous cart,
+   *  quote and checkout calls. Absent means off. */
+  STORE_LIMIT?: RateLimit;
+  STORE_GLOBAL_LIMIT?: RateLimit;
   /**
    * Rate limiter for the reads that serve one family's data to another
    * (invariant 32). Optional in the same sense `SLACK_WEBHOOK_URL` is: absent

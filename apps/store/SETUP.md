@@ -53,12 +53,14 @@ export CLOUDFLARE_ACCOUNT_ID=c3b373ae8a90a6494e520f962bdf462b
 
 Printful → **Settings → Developers → API tokens** → create a token.
 
-**Scopes — check exactly two:**
+**Scopes — check exactly three:**
 
 - ☑ **View store products**
 - ☑ **View and manage orders of the authorized store**
+- ☑ **View and manage store webhooks** (only the registration script in §1's
+  webhook step uses it)
 
-Leave the other six unchecked. The mapping, so the next person can verify rather
+Leave the others unchecked. The mapping, so the next person can verify rather
 than trust this list — these are every Printful call `lib/printful.ts` makes:
 
 | Call | Purpose | Scope it needs |
@@ -79,8 +81,6 @@ Why the others stay off:
   orders back anyway. The shipment webhook is trusted through a guarded
   `WHERE printful_order_id = ? AND status = 'submitted'`, never a re-fetch.
 - **Store files** — no print files are ever uploaded from here.
-- **Store webhooks** — the shipment webhook is registered by hand in Printful's
-  dashboard (§1.3). Nothing in the code calls `/webhooks`.
 
 > **Note on `/shipping/rates`.** It is a pricing calculation rather than a store
 > resource and does not map cleanly onto any of the eight scopes. If the admin
@@ -120,19 +120,20 @@ the var is the honest classification.
 
 ### The shipment webhook
 
-Printful → **Settings → Webhooks**. Register:
-
-```
-https://api-directory.eisenhower.school/store-webhooks/printful?s=<shared-secret>
-```
-
-for the **package shipped** event. Generate the shared secret and set it:
+Printful has one webhook per store, set through its API. Generate a shared
+secret, give it to the Worker, then register with the same value:
 
 ```bash
 cd apps/api
-openssl rand -hex 16          # copy this — you need it in the URL above
-pnpm exec wrangler secret put PRINTFUL_WEBHOOK_SECRET --env production
+export PRINTFUL_WEBHOOK_SECRET=$(openssl rand -hex 32)
+printf %s "$PRINTFUL_WEBHOOK_SECRET" | pnpm exec wrangler secret put PRINTFUL_WEBHOOK_SECRET --env production
+read -rs PRINTFUL_API_KEY && export PRINTFUL_API_KEY   # paste the token
+node scripts/register-printful-webhook.mjs        # dry run: shows what is there now
+node scripts/register-printful-webhook.mjs --yes
 ```
+
+It subscribes to shipment, failed, canceled and hold events. A secret set
+earlier cannot be read back, so rotate it as above when registering.
 
 This one is genuinely optional. Printful's v1 webhooks are not signed the way
 Stripe's are, so the query string is all the authentication there is — and the
@@ -141,30 +142,12 @@ calls, and a forged one can at worst mark one already-submitted order as shipped
 and email that buyer. It cannot create an order, move money, or read anything;
 the guarded transition is what bounds it.
 
-Without this webhook, orders simply stay `submitted` and buyers get no "it
-shipped" email. Everything else works.
+Without this webhook, orders simply stay `submitted`: buyers get no "it
+shipped" email, and nobody is told when Printful holds or cancels one.
 
 ---
 
 ## 2. Stripe
-
-> **Cron budget: the account is now FULL at 5/5.**
->
-> `retryStuckOrders` runs on `*/15 * * * *` and re-drives a PAID order whose
-> inline submission to Printful died mid-flight. It is registered and working.
->
-> Getting it there meant deleting a dead Worker: the Workers **free** plan caps
-> an ACCOUNT — not a Worker — at five cron triggers, and this API's three plus
-> `bus-notify`'s two are exactly five. Adding a fourth schedule here will fail
-> the deploy at the trigger step, AFTER the code uploads, which reads as a broken
-> deploy of working code. Free a slot or move to Workers Paid first.
->
-> To see what the account is spending:
->
-> ```bash
-> curl -s -H "Authorization: Bearer $CF_TOKEN" \
->   "https://api.cloudflare.com/client/v4/accounts/<account>/workers/scripts/<script>/schedules"
-> ```
 
 ### Keys
 
@@ -310,9 +293,12 @@ Then, in the app:
 3. Open `/` — the product should appear with "from $X".
 4. Add to cart, enter an address, **Get shipping options**. If options appear,
    `/shipping/rates` is authorised.
-5. **Place one real test order**, all the way through Stripe.
+5. With Stripe **test** keys, buy something with `4242 4242 4242 4242`. It
+   should appear in Printful as a **draft** (never billed or printed) and carry
+   a "test" tag on the admin Orders screen. Delete the draft in Printful.
+6. Switch to live keys (and the live webhook secret), and **buy one real item**.
 
-Step 5 is not optional. Orders auto-confirm at Printful — payment is already
+Step 6 is not optional. Live orders auto-confirm at Printful — payment is already
 captured, so there is no human review gate — which means a bad variant mapping
 prints and ships for real. That one test order is the guard we chose instead of
 a per-order approval step.
@@ -350,7 +336,7 @@ plus an admin re-point — not a migration.** The schema was built for this day.
 **Procedure:**
 
 1. Recreate the designs in the PTO's Printful store.
-2. Rotate `PRINTFUL_API_KEY` (same two scopes), and `PRINTFUL_STORE_ID` if used.
+2. Rotate `PRINTFUL_API_KEY` (same three scopes), and `PRINTFUL_STORE_ID` if used.
 3. Re-register the Printful shipment webhook on the new store, with a fresh
    `PRINTFUL_WEBHOOK_SECRET`.
 4. Rotate `STRIPE_SECRET_KEY`, create the webhook endpoint on the new account

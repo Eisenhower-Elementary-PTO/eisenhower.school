@@ -179,7 +179,7 @@ export async function createCheckoutSession(
     ],
   };
 
-  const res = await post<{ id?: string; url?: string }>(env, "/checkout_sessions", body);
+  const res = await post<{ id?: string; url?: string }>(env, "/checkout/sessions", body);
   if (!res.ok) return res;
   if (!res.value.id || !res.value.url) return { ok: false, error: "stripe returned no session url" };
   return { ok: true, value: { id: res.value.id, url: res.value.url } };

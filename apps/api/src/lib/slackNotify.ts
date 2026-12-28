@@ -591,10 +591,15 @@ const FORMATTERS = {
     );
   },
 
-  "store.order.fulfillment_failed": ({ entityId, notify }) =>
-    `:rotating_light: Store order \`${esc(entityId ?? "(unknown)")}\` was PAID (${money(
+  "store.order.fulfillment_failed": ({ entityId, notify }) => {
+    const problem = str(notify, "problem", "");
+    const why = problem
+      ? `Printful reports it ${esc(problem)}`
+      : `Printful refused it after ${num(notify, "attempts")} attempts`;
+    return `:rotating_light: Store order \`${esc(entityId ?? "(unknown)")}\` was PAID (${money(
       num(notify, "totalCents"),
-    )}) but Printful refused it after ${num(notify, "attempts")} attempts — it needs a person.`,
+    )}) but ${why} — it needs a person.`;
+  },
 
   // ── Lost & found ─────────────────────────────────────────────────────────
 

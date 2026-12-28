@@ -20,10 +20,14 @@
 
 import { Hono, type Context } from "hono";
 import type { HonoEnv } from "../env.js";
+import { findOrder } from "../lib/printful.js";
 import {
+  clearPrintfulProblem,
+  flagPrintfulProblem,
   markPaid,
   markShipped,
   sendOrderConfirmation,
+  remoteProblem,
   sendShippedEmail,
   submitOrder,
 } from "../lib/storeOrder.js";
@@ -169,6 +173,13 @@ storeWebhooks.post("/stripe", async (c) => {
   }
 });
 
+const ORDER_TROUBLE_EVENTS = new Set([
+  "order_failed",
+  "order_canceled",
+  "order_put_hold",
+  "order_remove_hold",
+]);
+
 /** POST /store-webhooks/printful?s=<shared secret>
  *
  *  Printful's v1 webhooks carry no signature of Stripe's kind, so the shared
@@ -203,10 +214,26 @@ storeWebhooks.post("/printful", async (c) => {
     return c.json({ error: "bad_body" }, 400);
   }
 
-  if (event.type !== "package_shipped") return c.json({ ok: true, ignored: true });
-
   const printfulOrderId = event.data?.order?.id;
   if (printfulOrderId === undefined) return c.json({ ok: true, ignored: true });
+
+  if (ORDER_TROUBLE_EVENTS.has(event.type ?? "")) {
+    // The event only says "look". The status acted on is the one Printful's API
+    // gives us, so a forged call cannot put a healthy order into failure.
+    const found = await findOrder(c.env, String(printfulOrderId));
+    // Non-2xx so Printful sends it again.
+    if (!found.ok) return c.json({ error: "lookup_failed" }, 502);
+    if (!found.value) return c.json({ ok: true, ignored: true });
+    const problem = remoteProblem(found.value.status);
+    if (problem) {
+      await flagPrintfulProblem(c.env, found.value.id, problem, (d) => c.var.audit.push(d));
+    } else {
+      await clearPrintfulProblem(c.env, found.value.id);
+    }
+    return c.json({ ok: true });
+  }
+
+  if (event.type !== "package_shipped") return c.json({ ok: true, ignored: true });
 
   const shipment = event.data?.shipment ?? {};
   const row = await markShipped(c.env, String(printfulOrderId), {

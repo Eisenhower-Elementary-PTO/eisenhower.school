@@ -198,14 +198,19 @@ function toVariant(productName: string, raw: RawSyncVariant): PrintfulVariant | 
 
 /** Every design in the connected Printful store, for the admin's import screen. */
 export async function listSyncProducts(env: Env): Promise<PrintfulResult<PrintfulSyncProductSummary[]>> {
-  const res = await call<{ id: number | string; name?: string; thumbnail_url?: string; variants?: number }[]>(
-    env,
-    "/store/products",
-  );
-  if (!res.ok) return res;
+  type Raw = { id: number | string; name?: string; thumbnail_url?: string; variants?: number };
+  const all: Raw[] = [];
+  // Printful pages this at 20 by default; without the loop the 21st design
+  // never appears on the import screen.
+  for (let offset = 0; offset < 1000; offset += 100) {
+    const res = await call<Raw[]>(env, `/store/products?limit=100&offset=${offset}`);
+    if (!res.ok) return res;
+    all.push(...res.value);
+    if (res.value.length < 100) break;
+  }
   return {
     ok: true,
-    value: res.value.map((p) => ({
+    value: all.map((p) => ({
       syncProductId: String(p.id),
       name: p.name ?? "Untitled",
       thumbnailUrl: p.thumbnail_url ?? null,
@@ -295,17 +300,51 @@ export async function getShippingRates(
   };
 }
 
+/** What Printful says about an order. `id` is theirs; `status` is one of
+ *  draft, pending, failed, canceled, onhold, inprocess, partial, fulfilled. */
+export interface PrintfulRemoteOrder {
+  id: string;
+  status: string;
+}
+
+function toRemote(raw: { id?: number | string; status?: string }): PrintfulResult<PrintfulRemoteOrder> {
+  if (raw.id === undefined) return { ok: false, error: "printful returned no order id" };
+  return { ok: true, value: { id: String(raw.id), status: raw.status ?? "" } };
+}
+
+async function orderCall(env: Env, path: string, init?: { method?: string; body?: unknown }) {
+  const res = await call<{ id?: number | string; status?: string }>(env, path, init);
+  return res.ok ? toRemote(res.value) : res;
+}
+
+/** By Printful's id, or by ours as `@<external_id>`. A null value means Printful
+ *  has no such order, which is different from not being able to ask. */
+export async function findOrder(
+  env: Env,
+  ref: string,
+): Promise<PrintfulResult<PrintfulRemoteOrder | null>> {
+  const res = await orderCall(env, `/orders/${encodeURIComponent(ref).replace(/^%40/, "@")}`);
+  if (!res.ok && res.error.startsWith("404")) return { ok: true, value: null };
+  return res;
+}
+
+/** Send an existing draft (or failed) order into production. */
+export function confirmOrder(env: Env, ref: string) {
+  return orderCall(env, `/orders/${ref}/confirm`, { method: "POST" });
+}
+
 /** Submit a paid order for fulfilment.
  *
- *  `confirm=1` puts it straight into production: payment is already captured, so
- *  a draft awaiting a human would only delay every order and leave a queue for
- *  someone to forget. The guard against a bad import printing is the admin's own
- *  test order, not a per-order gate. */
+ *  `confirm` puts it straight into production, and is set only when the buyer
+ *  paid with real money. A live order awaiting a human would only delay it and
+ *  leave a queue for someone to forget; a TEST payment stays an unbilled draft,
+ *  so trying the store out never prints or charges anything. */
 export async function createOrder(
   env: Env,
   input: PrintfulOrderRequest,
-): Promise<PrintfulResult<{ printfulOrderId: string }>> {
-  const res = await call<{ id?: number | string }>(env, "/orders?confirm=1", {
+  { confirm }: { confirm: boolean },
+): Promise<PrintfulResult<PrintfulRemoteOrder>> {
+  return orderCall(env, `/orders${confirm ? "?confirm=1" : ""}`, {
     method: "POST",
     body: {
       external_id: input.externalId,
@@ -327,7 +366,4 @@ export async function createOrder(
       })),
     },
   });
-  if (!res.ok) return res;
-  if (res.value.id === undefined) return { ok: false, error: "printful returned no order id" };
-  return { ok: true, value: { printfulOrderId: String(res.value.id) } };
 }

@@ -59,6 +59,7 @@ function Row({ order, onChange }: { order: StoreOrderDTO; onChange: (next: Store
             {order.email} · {(order.paidAt ?? order.createdAt).slice(0, 16).replace("T", " ")}
           </div>
         </div>
+        {order.testMode && <Tag>test</Tag>}
         <Tag tone={tone(order.status)}>{order.status.replace(/_/g, " ")}</Tag>
       </div>
 

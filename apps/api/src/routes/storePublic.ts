@@ -19,7 +19,7 @@
 //   a Printful id, a Stripe id, a cost, a margin or an internal status, it does
 //   not belong on this side of the seam.
 
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { StoreAddressInput, StoreCartItemInput } from "@sd/shared";
 import type { HonoEnv } from "../env.js";
 import { getShippingRates, type PrintfulRate, type PrintfulResult } from "../lib/printful.js";
@@ -45,6 +45,30 @@ const RATES_FAILED = "We couldn't work out shipping to that address. Please chec
 function bad(message: string) {
   return { error: "invalid", message } as const;
 }
+
+/** One IPv6 household usually holds a whole /64, so the limit is on the prefix. */
+export function clientKey(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const [head = "", tail] = ip.split("::");
+  const groups = head ? head.split(":") : [];
+  if (tail !== undefined) {
+    const rest = tail ? tail.split(":") : [];
+    groups.push(...Array<string>(Math.max(0, 8 - groups.length - rest.length)).fill("0"), ...rest);
+  }
+  return groups.slice(0, 4).join(":");
+}
+
+/** These three call Printful or Stripe for an anonymous caller, and Printful's
+ *  limit (120 a minute) is shared with the submission of PAID orders. An absent
+ *  binding means off, as with READ_LIMIT. */
+async function overLimit(c: Context<HonoEnv>): Promise<boolean> {
+  const key = clientKey(c.var.ip ?? "local");
+  const { STORE_LIMIT, STORE_GLOBAL_LIMIT } = c.env;
+  if (STORE_LIMIT && !(await STORE_LIMIT.limit({ key })).success) return true;
+  return Boolean(STORE_GLOBAL_LIMIT && !(await STORE_GLOBAL_LIMIT.limit({ key: "all" })).success);
+}
+
+const TOO_MANY = "Too many requests. Wait a minute and try again.";
 
 /** Trim, cap and require. Addresses are typed by a stranger, so nothing here
  *  trusts a length or a shape. */
@@ -152,6 +176,7 @@ storePublic.get("/products/:slug", async (c) => {
  *  which is what stops a client asserting its own shipping cost by echoing back
  *  a number from this response. */
 storePublic.post("/shipping-rates", async (c) => {
+  if (await overLimit(c)) return c.json(bad(TOO_MANY), 429);
   try {
     const body = await c.req.json<{ items?: unknown; address?: unknown }>();
     const address = coerceAddress(body.address);
@@ -182,6 +207,7 @@ storePublic.post("/shipping-rates", async (c) => {
  *  numbers are ours and the client can't edit any part without invalidating the
  *  signature over all of it. */
 storePublic.post("/quote", async (c) => {
+  if (await overLimit(c)) return c.json(bad(TOO_MANY), 429);
   try {
     const body = await c.req.json<{ items?: unknown; address?: unknown; email?: unknown; rateId?: unknown }>();
     const address = coerceAddress(body.address);
@@ -234,6 +260,7 @@ storePublic.post("/quote", async (c) => {
  *  not, and reaches them through the status link in their confirmation email.
  *  Nothing about the two paths differs except that one line. */
 storePublic.post("/checkout", async (c) => {
+  if (await overLimit(c)) return c.json(bad(TOO_MANY), 429);
   try {
     const body = await c.req.json<{ token?: unknown }>();
     const token = String(body.token ?? "");

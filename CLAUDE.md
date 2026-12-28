@@ -773,6 +773,12 @@ Worker, sharing one session:
    `async_payment_failed` (no new state — such an order never left
    `awaiting_payment`). `test/storeWebhook.test.ts` pins all three at the
    route (invisible in a card-only test account).
+   **Only a live payment is confirmed at Printful** (`isLivePayment`, read off
+   the order's `cs_live_` session id); a test payment stays an unbilled draft.
+   `submitOrder` asks Printful for `@<order id>` before creating, so a lost
+   response is adopted rather than refused as a duplicate. Held, failed and
+   canceled webhooks are a prompt to look: the status acted on comes from
+   Printful's API, never the event. `test/storeFulfil.test.ts`.
    **Every state transition is a CAS on `status`** — that IS the idempotency:
    a redelivered Stripe event finds `paid` and changes nothing; a redelivered
    shipment finds `shipped` and mails nobody twice. No processed-event ledger
