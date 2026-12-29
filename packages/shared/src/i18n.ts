@@ -758,6 +758,13 @@ export interface Strings {
   storeShipTo: string;
   storePlaced: string;
   storeMadeToOrder: string;
+  storeYourDetails: string;
+  storeStudentName: string;
+  storeTeacher: string;
+  storeHandoutNote: string;
+  storeContinue: string;
+  storeDelivery: string;
+  storeOrderHandedOut: string;
   /** The store's tile on the front door (apps/home). */
   landingStoreBody: string;
   landingStoreMore: string;
@@ -1802,7 +1809,7 @@ const en: Strings = {
   brandSubStore: "Store",
   navStore: "Store",
   storeTitle: "School store",
-  storeLead: "Spirit wear, printed to order. Every purchase supports the PTO.",
+  storeLead: "Spirit wear and school items. Every purchase supports the PTO.",
   storeEmpty: "Nothing's for sale just yet — check back soon.",
   storeFrom: "from {price}",
   storeSoldOut: "Sold out",
@@ -1841,6 +1848,13 @@ const en: Strings = {
   storeShipTo: "Shipping to",
   storePlaced: "Placed",
   storeMadeToOrder: "It's printed to order, so give it a few days before it ships.",
+  storeYourDetails: "Your details",
+  storeStudentName: "Student's name",
+  storeTeacher: "Classroom teacher (or “main office” to pick up)",
+  storeHandoutNote: "Sent home with your student, or picked up at the main office.",
+  storeContinue: "Continue",
+  storeDelivery: "Delivery",
+  storeOrderHandedOut: "Handed out.",
   landingStoreBody: "Eisenhower spirit wear — tees, hoodies and more, printed to order and shipped to your door.",
   landingStoreMore: "Every purchase supports the PTO. No account needed to buy.",
 
@@ -2771,7 +2785,7 @@ const es: Strings = {
   brandSubStore: "Tienda",
   navStore: "Tienda",
   storeTitle: "Tienda escolar",
-  storeLead: "Ropa escolar, impresa por encargo. Cada compra apoya a la PTO.",
+  storeLead: "Ropa y artículos escolares. Cada compra apoya a la PTO.",
   storeEmpty: "Todavía no hay nada a la venta — vuelve pronto.",
   storeFrom: "desde {price}",
   storeSoldOut: "Agotado",
@@ -2810,6 +2824,13 @@ const es: Strings = {
   storeShipTo: "Enviar a",
   storePlaced: "Realizado",
   storeMadeToOrder: "Se imprime por encargo, así que tardará unos días en enviarse.",
+  storeYourDetails: "Tus datos",
+  storeStudentName: "Nombre del estudiante",
+  storeTeacher: "Maestro o maestra del salón (o “main office” para recogerlo)",
+  storeHandoutNote: "Se envía a casa con tu estudiante, o se recoge en la oficina principal.",
+  storeContinue: "Continuar",
+  storeDelivery: "Entrega",
+  storeOrderHandedOut: "Entregado.",
   landingStoreBody: "Ropa escolar de Eisenhower — camisetas, sudaderas y más, impresas por encargo y enviadas a tu casa.",
   landingStoreMore: "Cada compra apoya a la PTO. No necesitas cuenta para comprar.",
 
@@ -3713,7 +3734,7 @@ const zh: Strings = {
   brandSubStore: "商店",
   navStore: "商店",
   storeTitle: "学校商店",
-  storeLead: "校园服饰，按订单印制。每一笔购买都支持家长教师协会。",
+  storeLead: "校园服饰和学校用品。每一笔购买都支持家长教师协会。",
   storeEmpty: "暂时还没有商品 — 请稍后再来。",
   storeFrom: "起价 {price}",
   storeSoldOut: "已售罄",
@@ -3751,6 +3772,13 @@ const zh: Strings = {
   storeShipTo: "寄送至",
   storePlaced: "下单时间",
   storeMadeToOrder: "商品按订单印制，发货前请预留几天时间。",
+  storeYourDetails: "您的信息",
+  storeStudentName: "学生姓名",
+  storeTeacher: "班主任老师（如需到办公室自取，请填“main office”）",
+  storeHandoutNote: "由学生带回家，或到学校总办公室领取。",
+  storeContinue: "继续",
+  storeDelivery: "领取方式",
+  storeOrderHandedOut: "已发放。",
   landingStoreBody: "Eisenhower 校园服饰 — T恤、卫衣等，按订单印制并直接寄到你家。",
   landingStoreMore: "每一笔购买都支持家长教师协会。无需账户即可购买。",
 
@@ -4728,7 +4756,7 @@ const so: Strings = {
   brandSubStore: "Dukaanka",
   navStore: "Dukaanka",
   storeTitle: "Dukaanka dugsiga",
-  storeLead: "Dhar dugsiga, la daabaco marka la dalbado. Iibsi kastaa wuxuu taageerayaa PTO-da.",
+  storeLead: "Dharka iyo alaabta dugsiga. Iib kasta wuxuu taageeraa PTO.",
   storeEmpty: "Wax iib ah weli ma jiraan — dib u eeg.",
   storeFrom: "laga bilaabo {price}",
   storeSoldOut: "Waa la wada iibiyay",
@@ -4767,6 +4795,13 @@ const so: Strings = {
   storeShipTo: "Loo diro",
   storePlaced: "La dalbaday",
   storeMadeToOrder: "Waa la daabacaa marka la dalbado, sidaas darteed dhowr maalmood ka sug inta aan la dirin.",
+  storeYourDetails: "Faahfaahintaada",
+  storeStudentName: "Magaca ardayga",
+  storeTeacher: "Macallinka fasalka (ama “main office” si aad u soo qaadato)",
+  storeHandoutNote: "Ardaygaaga ayaa guriga la soo aadaya, ama xafiiska weyn ka qaado.",
+  storeContinue: "Sii wad",
+  storeDelivery: "Gaarsiinta",
+  storeOrderHandedOut: "Waa la bixiyay.",
   landingStoreBody:
     "Dharka dugsiga Eisenhower — funaanado, koodh iyo wax kale, la daabaco marka la dalbado oo albaabkaaga la keeno.",
   landingStoreMore: "Iibsi kastaa wuxuu taageerayaa PTO-da. Xisaab uma baahnid inaad wax iibsato.",

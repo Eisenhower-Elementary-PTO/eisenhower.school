@@ -64,6 +64,7 @@ describe("Stripe Checkout", () => {
       shippingCents: 500,
       currency: "usd",
       shipTo: { name: "n", line1: "l", line2: null, city: "c", state: "MN", postalCode: "55305", country: "US" },
+      expiresAt: null,
       successUrl: "https://s",
       cancelUrl: "https://c",
     });

@@ -65,6 +65,10 @@ migrations_dir = "migrations"
 
 # R2 for profile photos (served via signed Worker route).
 [[r2_buckets]]
+binding = "STORE_MEDIA"
+bucket_name = "school-directory-store-media"
+
+[[r2_buckets]]
 binding = "PHOTOS"
 bucket_name = "school-directory-photos"
 
@@ -254,6 +258,10 @@ binding = "DB"
 database_name = "school-directory"
 database_id = "ccd3f017-fce7-4ca4-a91d-7a903d2d82a6"
 migrations_dir = "migrations"
+
+[[env.production.r2_buckets]]
+binding = "STORE_MEDIA"
+bucket_name = "school-directory-store-media"
 
 [[env.production.r2_buckets]]
 binding = "PHOTOS"

@@ -20,6 +20,8 @@ import type {
   StorePrintfulCatalogItemDTO,
   StoreProductDTO,
   StoreProductPatchBody,
+  StoreStockProductBody,
+  StoreStudent,
   StoreQuoteDTO,
   StoreShippingRatesDTO,
   Locale,
@@ -118,8 +120,13 @@ export const api = {
     request<StoreShippingRatesDTO>("/store-public/shipping-rates", post({ items, address })),
 
   /** Step two: freeze the chosen option into a signed quote. */
-  quote: (items: StoreCartItemInput[], address: StoreAddressInput, email: string, rateId: string) =>
-    request<StoreQuoteDTO>("/store-public/quote", post({ items, address, email, rateId })),
+  quote: (
+    items: StoreCartItemInput[],
+    address: StoreAddressInput,
+    email: string,
+    rateId: string,
+    student: StoreStudent,
+  ) => request<StoreQuoteDTO>("/store-public/quote", post({ items, address, email, rateId, student })),
 
   /** Step three: mint the order and hand back Stripe's URL. */
   checkout: (token: string) => request<StoreCheckoutDTO>("/store-public/checkout", post({ token })),
@@ -142,6 +149,16 @@ export const api = {
     }),
   syncProduct: (id: string) =>
     request<{ product: StoreProductDTO }>(`/store/products/${id}/sync`, { method: "POST" }),
+  createStockProduct: (body: StoreStockProductBody) =>
+    request<{ product: StoreProductDTO }>("/store/stock-products", post(body)),
+  uploadProductImage: (id: string, file: File) =>
+    request<{ product: StoreProductDTO }>(`/store/products/${id}/image`, {
+      method: "PUT",
+      body: file,
+      headers: { "Content-Type": file.type },
+    }),
+  markHandedOut: (id: string) =>
+    request<{ order: StoreOrderDTO | null }>(`/store/orders/${id}/handed-out`, { method: "POST" }),
   adminOrders: (status?: string) =>
     request<{ orders: StoreOrderDTO[] }>(`/store/orders${status ? `?status=${encodeURIComponent(status)}` : ""}`),
   retryOrder: (id: string) =>

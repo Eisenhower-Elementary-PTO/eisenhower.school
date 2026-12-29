@@ -27,7 +27,7 @@
 // twice. The alternative — a consumed-tokens table — would reintroduce exactly
 // the row this design removed, to prevent something that isn't a loss.
 
-import type { StoreAddressInput, StoreLineDTO } from "@sd/shared";
+import type { StoreAddressInput, StoreLineDTO, StoreStudent } from "@sd/shared";
 import type { Env } from "../env.js";
 import { MINUTES } from "./time.js";
 
@@ -42,6 +42,8 @@ export interface QuotePayload {
   email: string;
   address: StoreAddressInput;
   lines: StoreLineDTO[];
+  /** Required when a line is handed out. */
+  student?: StoreStudent | null;
   subtotalCents: number;
   shippingRateId: string;
   shippingLabel: string;

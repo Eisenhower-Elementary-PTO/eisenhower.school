@@ -8,6 +8,8 @@ export interface Env {
    *  with no private data co-resident cannot leak a member's profile photo
    *  through a forgotten prefix check. */
   NEWSLETTER_MEDIA: R2Bucket;
+  /** Photos of on-hand store items. Public, so its own bucket. */
+  STORE_MEDIA: R2Bucket;
   /** Lost & found photos (invariant 33). Public for the same reason
    *  NEWSLETTER_MEDIA is, and separate from PHOTOS for the same reason too:
    *  a public route over a bucket with no member photos in it cannot leak one. */

@@ -48,6 +48,7 @@ export interface CheckoutSessionRequest {
    *  `shipping` field for dispute evidence and fraud signals, and we are not
    *  collecting the address on their page. It is the address the buyer typed at
    *  checkout — never read from a Person (invariant 26). */
+  /** Null when nothing is posted. */
   shipTo: {
     name: string;
     line1: string;
@@ -56,7 +57,9 @@ export interface CheckoutSessionRequest {
     state: string;
     postalCode: string;
     country: string;
-  };
+  } | null;
+  /** Unix seconds. Null keeps Stripe's 24 hours. */
+  expiresAt: number | null;
   successUrl: string;
   cancelUrl: string;
 }
@@ -138,6 +141,7 @@ export async function createCheckoutSession(
     mode: "payment",
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
+    expires_at: input.expiresAt,
     customer_email: input.email,
     client_reference_id: input.orderId,
     metadata: { orderId: input.orderId },
@@ -145,7 +149,7 @@ export async function createCheckoutSession(
       // Repeated on the PaymentIntent so a refund or dispute opened months later
       // in the Stripe dashboard can be tied back without our database.
       metadata: { orderId: input.orderId },
-      shipping: {
+      shipping: input.shipTo && {
         name: input.shipTo.name,
         address: {
           line1: input.shipTo.line1,
@@ -168,7 +172,7 @@ export async function createCheckoutSession(
         },
       },
     })),
-    shipping_options: [
+    shipping_options: input.shipTo && [
       {
         shipping_rate_data: {
           type: "fixed_amount",

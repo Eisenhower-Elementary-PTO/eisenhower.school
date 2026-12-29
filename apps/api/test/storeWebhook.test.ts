@@ -85,6 +85,7 @@ const DB = {
     };
     return self;
   },
+  batch: async () => [],
 };
 
 const env = { STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET, DB } as unknown as HonoEnv["Bindings"];

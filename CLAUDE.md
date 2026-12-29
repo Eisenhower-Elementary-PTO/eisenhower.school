@@ -787,6 +787,15 @@ Worker, sharing one session:
    `submitOrder`'s claim stops the inline `waitUntil` and the `*/15` cron
    double-printing. "Paid but not submitted" is just `status = 'paid'`; the
    cron makes it self-healing.
+   **On-hand products** (`store_product.kind = 'stock'`, migration 0051) are
+   sent home with the student, never posted or sent to Printful. Counts live in
+   `store_stock`; checkout subtracts and inserts the order in ONE batch, and the
+   column's CHECK is what stops overselling. `releaseAbandonedStock`
+   (`lib/storeStock.ts`) gives back what abandoned orders held. An order with
+   nothing to print stays `paid` (`needs_printful = 0`) until an admin marks it
+   handed out. The student's name and teacher are typed at checkout, admin-only,
+   and reach no vendor, email, Slack line or token page. Their pictures are in
+   `STORE_MEDIA`, a public bucket of its own.
    **The storefront is indexed surface #2**: robots.txt, sitemap, `hreflang`
    honoured server-side (`functions/_lib/locale.ts`), nothing member-private.
    `publicProductOf` / `orderStatusOf` are the seams; both Printful ids stay

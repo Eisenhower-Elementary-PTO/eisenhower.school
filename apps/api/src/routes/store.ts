@@ -8,19 +8,22 @@
 // authorization decisions live next to the session.
 
 import { Hono } from "hono";
-import type { StoreProductPatchBody } from "@sd/shared";
+import type { StoreProductPatchBody, StoreStockProductBody } from "@sd/shared";
 import type { HonoEnv } from "../env.js";
 import { listSyncProducts } from "../lib/printful.js";
 import {
+  MAX_STORE_IMAGE_BYTES,
   StoreError,
+  createStockProduct,
   importProduct,
+  setProductImage,
   listProducts,
   patchProduct,
   productById,
   productDto,
   syncProduct,
 } from "../lib/store.js";
-import { listOrders, orderById, orderDto, ordersForUser, submitOrder } from "../lib/storeOrder.js";
+import { listOrders, markHandedOut, orderById, orderDto, ordersForUser, submitOrder } from "../lib/storeOrder.js";
 import { requireAuth } from "../middleware/session.js";
 
 export const store = new Hono<HonoEnv>();
@@ -98,6 +101,53 @@ store.post("/products", async (c) => {
       detail: { op: "imported", printfulSyncProductId: id, title: row.printful_title },
     });
     return c.json({ product: productDto(row) }, 201);
+  } catch (err) {
+    if (err instanceof StoreError) return c.json(bad(err.message), 400);
+    throw err;
+  }
+});
+
+/** POST /store/stock-products — add something already on the shelf. */
+store.post("/stock-products", async (c) => {
+  const auth = requireAuth(c);
+  if (!auth.isSystemAdmin) return c.json({ error: "forbidden" }, 403);
+  try {
+    const row = await createStockProduct(c.env, await c.req.json<StoreStockProductBody>());
+    c.var.audit.push({
+      action: "store.product.updated",
+      entityKind: "store_product",
+      entityId: row.id,
+      detail: { op: "created", title: row.printful_title },
+    });
+    return c.json({ product: productDto(row) }, 201);
+  } catch (err) {
+    if (err instanceof StoreError) return c.json(bad(err.message), 400);
+    throw err;
+  }
+});
+
+/** PUT /store/products/:id/image — the picture's bytes as the body. */
+store.put("/products/:id/image", async (c) => {
+  const auth = requireAuth(c);
+  if (!auth.isSystemAdmin) return c.json({ error: "forbidden" }, 403);
+  if (Number(c.req.header("content-length") ?? 0) > MAX_STORE_IMAGE_BYTES) {
+    return c.json(bad("That picture is larger than 8 MB."), 413);
+  }
+  try {
+    const row = await setProductImage(
+      c.env,
+      c.req.param("id"),
+      c.req.header("content-type") ?? "",
+      await c.req.arrayBuffer(),
+      new URL(c.req.url).origin,
+    );
+    c.var.audit.push({
+      action: "store.product.updated",
+      entityKind: "store_product",
+      entityId: row.id,
+      detail: { op: "image" },
+    });
+    return c.json({ product: productDto(row) });
   } catch (err) {
     if (err instanceof StoreError) return c.json(bad(err.message), 400);
     throw err;
@@ -193,6 +243,24 @@ store.get("/orders/:id", async (c) => {
   const row = await orderById(c.env, c.req.param("id"));
   if (!row) return c.json({ error: "not_found" }, 404);
   return c.json({ order: orderDto(row) });
+});
+
+/** POST /store/orders/:id/handed-out — the on-hand items reached the student. */
+store.post("/orders/:id/handed-out", async (c) => {
+  const auth = requireAuth(c);
+  if (!auth.isSystemAdmin) return c.json({ error: "forbidden" }, 403);
+  const id = c.req.param("id");
+  if (!(await markHandedOut(c.env, id))) {
+    return c.json(bad("That order isn't waiting to be handed out."), 409);
+  }
+  c.var.audit.push({
+    action: "store.order.shipped",
+    entityKind: "store_order",
+    entityId: id,
+    detail: { handedOut: true },
+  });
+  const row = await orderById(c.env, id);
+  return c.json({ order: row ? orderDto(row) : null });
 });
 
 /** POST /store/orders/:id/retry — put a given-up order back in the loop.

@@ -405,3 +405,12 @@ holds none of them — only `API_BASE`, already set in `apps/store/wrangler.toml
 | `STORE_URL` | var | — | already set in `apps/api/wrangler.toml` |
 | `ALLOWED_ORIGINS` | var | — | already includes the store origin |
 | `API_BASE` | var | — | already set in `apps/store/wrangler.toml` |
+
+## On-hand items
+
+Admin → **Add on-hand item** (name, description, one line per size:
+`label | price | number on hand`), then add a picture and publish. Leave the
+number off for pre-orders. Paid orders appear under **Orders → to hand out**;
+press **Mark handed out** once the student has them. A test-card purchase takes
+stock like a real one, so correct the count afterwards. Pictures live in the R2
+bucket `school-directory-store-media`.

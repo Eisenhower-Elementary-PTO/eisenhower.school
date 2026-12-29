@@ -11,7 +11,9 @@ import type {
   PublicStoreProductDTO,
   PublicStoreVariantDTO,
   StoreCartItemInput,
+  StoreDelivery,
   StoreLineDTO,
+  StoreStockProductBody,
   StoreProductDTO,
   StoreProductPatchBody,
   StoreVariantDTO,
@@ -48,6 +50,10 @@ export interface StoreProductRow {
   synced_at: string;
   created_at: string;
   updated_at: string;
+  kind: "printful" | "stock";
+  /** `{variantId: quantity}` for a stock product, from `store_stock`. */
+  stock_json: string | null;
+  image_key: string | null;
 }
 
 /** A cached variant as it is stored inside `variants_json`.
@@ -64,9 +70,21 @@ export interface StoredVariant {
   imageUrl: string | null;
   inStock: boolean;
   priceCents: number;
+  /** Filled in on read for stock products; never stored in variants_json. */
+  stock?: number | null;
 }
 
 function parseVariants(row: StoreProductRow): StoredVariant[] {
+  const variants = storedVariants(row);
+  if (row.kind !== "stock") return variants;
+  const stock = JSON.parse(row.stock_json ?? "{}") as Record<string, number | null>;
+  return variants.map((v) => {
+    const quantity = stock[v.id] ?? null;
+    return { ...v, stock: quantity, inStock: quantity === null || quantity > 0 };
+  });
+}
+
+function storedVariants(row: StoreProductRow): StoredVariant[] {
   try {
     const parsed = JSON.parse(row.variants_json) as unknown;
     return Array.isArray(parsed) ? (parsed as StoredVariant[]) : [];
@@ -79,7 +97,9 @@ function parseVariants(row: StoreProductRow): StoredVariant[] {
 
 const SELECT_PRODUCT = `SELECT id, printful_sync_product_id, slug, printful_title, title_override,
          blurb, image_url, sort_order, published_at, variants_json, synced_at,
-         created_at, updated_at
+         created_at, updated_at, kind, image_key,
+         (SELECT json_group_object(s.variant_id, s.quantity) FROM store_stock s
+           WHERE s.product_id = store_product.id) AS stock_json
     FROM store_product`;
 
 // ── Projections ─────────────────────────────────────────────────────────────
@@ -89,12 +109,24 @@ export function productTitle(row: StoreProductRow): string {
 }
 
 function adminVariant(v: StoredVariant): StoreVariantDTO {
-  return { id: v.id, label: v.label, imageUrl: v.imageUrl, inStock: v.inStock, priceCents: v.priceCents };
+  return {
+    id: v.id,
+    label: v.label,
+    imageUrl: v.imageUrl,
+    inStock: v.inStock,
+    priceCents: v.priceCents,
+    stock: v.stock ?? null,
+  };
+}
+
+export function delivery(row: Pick<StoreProductRow, "kind">): StoreDelivery {
+  return row.kind === "stock" ? "handout" : "ship";
 }
 
 export function productDto(row: StoreProductRow): StoreProductDTO {
   return {
     id: row.id,
+    delivery: delivery(row),
     printfulSyncProductId: row.printful_sync_product_id,
     slug: row.slug,
     title: productTitle(row),
@@ -137,6 +169,7 @@ export function publicProductOf(row: StoreProductRow): PublicStoreProductDTO {
   }));
   const prices = variants.filter((v) => v.inStock).map((v) => v.priceCents);
   return {
+    delivery: delivery(row),
     slug: row.slug,
     title: productTitle(row),
     blurb: row.blurb,
@@ -283,10 +316,109 @@ export async function importProduct(env: Env, syncProductId: string): Promise<St
   return row;
 }
 
+function coerceStock(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0 || n > 100_000) throw new StoreError("Stock must be a whole number.");
+  return n;
+}
+
+/** Add an on-hand product, unpublished like an imported one. */
+export async function createStockProduct(env: Env, body: StoreStockProductBody): Promise<StoreProductRow> {
+  const title = optionalText(body.title, MAX_TITLE);
+  if (!title) throw new StoreError("A name is required.");
+  const input = Array.isArray(body.variants) ? body.variants : [];
+  if (input.length === 0 || input.length > 60) throw new StoreError("Give between 1 and 60 options.");
+
+  const id = ulid();
+  const now = nowIso();
+  const variants = input.map((v) => {
+    const label = optionalText(v?.label, 80);
+    if (!label) throw new StoreError("Every option needs a label.");
+    return {
+      id: ulid(),
+      printfulSyncVariantId: "",
+      printfulCatalogVariantId: "",
+      label,
+      imageUrl: null,
+      inStock: true,
+      priceCents: clampPrice(v.priceCents),
+    };
+  });
+  const counts = input.map((v) => coerceStock(v.stock));
+  const slug = await uniqueProductSlug(env, slugifyTitle(title));
+
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO store_product
+         (id, printful_sync_product_id, slug, printful_title, title_override, blurb,
+          image_url, sort_order, published_at, variants_json, synced_at, created_at, updated_at, kind)
+       VALUES (?,?,?,?,NULL,?,NULL,?,NULL,?,?,?,?,'stock')`,
+    ).bind(
+      id,
+      `stock:${id}`,
+      slug,
+      title,
+      optionalText(body.blurb, MAX_BLURB),
+      Date.now() % 1_000_000,
+      JSON.stringify(variants),
+      now,
+      now,
+      now,
+    ),
+    ...variants.map((v, i) =>
+      env.DB.prepare(
+        "INSERT INTO store_stock (variant_id, product_id, quantity, updated_at) VALUES (?,?,?,?)",
+      ).bind(v.id, id, counts[i], now),
+    ),
+  ]);
+
+  const row = await productById(env, id);
+  if (!row) throw new StoreError("That didn't save.");
+  return row;
+}
+
+export const STORE_IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+export const MAX_STORE_IMAGE_BYTES = 8 * 1024 * 1024;
+
+/** Store a photo of an on-hand item. A fresh key each time, so caches never
+ *  serve the old one. */
+export async function setProductImage(
+  env: Env,
+  id: string,
+  contentType: string,
+  bytes: ArrayBuffer,
+  apiOrigin: string,
+): Promise<StoreProductRow> {
+  const row = await productById(env, id);
+  if (!row) throw new StoreError("Product not found.");
+  if (row.kind !== "stock") throw new StoreError("Printful supplies that item's pictures.");
+  const ext = STORE_IMAGE_TYPES[contentType];
+  if (!ext) throw new StoreError("Use a JPEG, PNG or WebP picture.");
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_STORE_IMAGE_BYTES) {
+    throw new StoreError("That picture is empty or larger than 8 MB.");
+  }
+  const key = `${ulid()}.${ext}`;
+  await env.STORE_MEDIA.put(key, bytes, { httpMetadata: { contentType } });
+  await env.DB.prepare("UPDATE store_product SET image_key = ?, image_url = ?, updated_at = ? WHERE id = ?")
+    .bind(key, `${apiOrigin}/store-media/${key}`, nowIso(), id)
+    .run();
+  if (row.image_key) await env.STORE_MEDIA.delete(row.image_key);
+
+  const updated = await productById(env, id);
+  if (!updated) throw new StoreError("Product not found.");
+  return updated;
+}
+
 /** Re-read a product's variants from Printful, preserving ids and prices. */
 export async function syncProduct(env: Env, id: string): Promise<StoreProductRow> {
   const row = await productById(env, id);
   if (!row) throw new StoreError("Product not found.");
+  if (row.kind === "stock") throw new StoreError("That item is on hand, not from Printful.");
 
   const fetched = await getSyncProduct(env, row.printful_sync_product_id);
   if (!fetched.ok) throw new StoreError(`Printful: ${fetched.error}`);
@@ -320,7 +452,7 @@ export async function syncProduct(env: Env, id: string): Promise<StoreProductRow
  *  the rest, exactly as `refreshAllSources` treats one bad ICS feed. */
 export async function refreshStoreCatalog(env: Env): Promise<void> {
   if (!env.PRINTFUL_API_KEY) return;
-  const rows = await env.DB.prepare("SELECT id FROM store_product").all<{ id: string }>();
+  const rows = await env.DB.prepare("SELECT id FROM store_product WHERE kind = 'printful'").all<{ id: string }>();
   for (const row of rows.results) {
     try {
       await syncProduct(env, row.id);
@@ -370,8 +502,19 @@ export async function patchProduct(
     sets.push("published_at = ?");
     binds.push(body.published ? (row.published_at ?? nowIso()) : null);
   }
+  if (body.variantStock) {
+    if (row.kind !== "stock") throw new StoreError("Only on-hand items have a count.");
+    const known = new Set(storedVariants(row).map((v) => v.id));
+    const writes = Object.entries(body.variantStock).map(([variantId, quantity]) => {
+      if (!known.has(variantId)) throw new StoreError("Unknown variant in stock update.");
+      return env.DB.prepare(
+        "UPDATE store_stock SET quantity = ?, updated_at = ? WHERE variant_id = ? AND product_id = ?",
+      ).bind(coerceStock(quantity), nowIso(), variantId, id);
+    });
+    if (writes.length) await env.DB.batch(writes);
+  }
   if (body.variantPrices) {
-    const variants = parseVariants(row);
+    const variants = storedVariants(row);
     const known = new Set(variants.map((v) => v.id));
     for (const variantId of Object.keys(body.variantPrices)) {
       if (!known.has(variantId)) throw new StoreError("Unknown variant in price update.");
@@ -385,7 +528,7 @@ export async function patchProduct(
     binds.push(JSON.stringify(priced));
   }
 
-  if (sets.length === 0) return row;
+  if (sets.length === 0 && !body.variantStock) return row;
   sets.push("updated_at = ?");
   binds.push(nowIso(), id);
 
@@ -431,6 +574,7 @@ export async function priceCart(env: Env, items: StoreCartItemInput[]): Promise<
   }
 
   const lines: StoreLineDTO[] = [];
+  const wanted = new Map<string, number>();
   const printful: PricedCart["printful"] = [];
   let subtotalCents = 0;
 
@@ -447,6 +591,12 @@ export async function priceCart(env: Env, items: StoreCartItemInput[]): Promise<
     if (!found.variant.inStock) {
       throw new StoreError(`${productTitle(found.row)} (${found.variant.label}) is out of stock.`);
     }
+    const total = (wanted.get(found.variant.id) ?? 0) + quantity;
+    wanted.set(found.variant.id, total);
+    const left = found.variant.stock;
+    if (typeof left === "number" && total > left) {
+      throw new StoreError(`Only ${left} left of ${productTitle(found.row)} (${found.variant.label}).`);
+    }
 
     subtotalCents += found.variant.priceCents * quantity;
     lines.push({
@@ -457,7 +607,9 @@ export async function priceCart(env: Env, items: StoreCartItemInput[]): Promise<
       imageUrl: found.variant.imageUrl,
       unitPriceCents: found.variant.priceCents,
       quantity,
+      delivery: delivery(found.row),
     });
+    if (found.row.kind === "stock") continue;
     printful.push({
       catalogVariantId: found.variant.printfulCatalogVariantId,
       syncVariantId: found.variant.printfulSyncVariantId,
@@ -496,7 +648,7 @@ export async function printfulIdsForLines(
   for (const row of rows) {
     for (const variant of parseVariants(row)) index.set(variant.id, variant);
   }
-  return lines.map((line) => {
+  return lines.filter((l) => l.delivery !== "handout").map((line) => {
     const variant = index.get(line.variantId);
     if (!variant) throw new StoreError(`Variant ${line.variantId} is no longer in the catalog.`);
     return { syncVariantId: variant.printfulSyncVariantId, quantity: line.quantity };

@@ -36,6 +36,10 @@ function ProductCard({
   const [busy, setBusy] = useState(false);
   const [title, setTitle] = useState(product.titleOverride ?? "");
   const [blurb, setBlurb] = useState(product.blurb ?? "");
+  const onHand = product.delivery === "handout";
+  // Blank means "not counted". Only edited counts are sent, so saving a price
+  // can't put back stock that sold while this screen was open.
+  const [stock, setStock] = useState<Record<string, string>>({});
   // Prices are edited as dollar strings and converted once, on save. Keeping
   // cents in the input would make "24.5" mean 24 cents to a distracted admin.
   const [prices, setPrices] = useState<Record<string, string>>(() =>
@@ -46,6 +50,7 @@ function ProductCard({
     setBusy(true);
     try {
       onChange((await fn()).product);
+      setStock({});
     } catch (err) {
       onError(errorMessage(err, "That didn't save."));
     } finally {
@@ -58,6 +63,13 @@ function ProductCard({
       api.patchProduct(product.id, {
         titleOverride: title.trim() || null,
         blurb: blurb.trim() || null,
+        ...(Object.keys(stock).length
+          ? {
+              variantStock: Object.fromEntries(
+                Object.entries(stock).map(([id, v]) => [id, v.trim() === "" ? null : Number(v)]),
+              ),
+            }
+          : {}),
         variantPrices: Object.fromEntries(
           Object.entries(prices)
             .map(([id, value]) => [id, Math.round(Number(value) * 100)] as const)
@@ -86,7 +98,7 @@ function ProductCard({
       </div>
 
       <label className="sd-label" htmlFor={`title-${product.id}`}>
-        Title — leave blank to use Printful's ({product.printfulTitle})
+        Title — leave blank to use {onHand ? "the original" : "Printful's"} ({product.printfulTitle})
       </label>
       <input
         id={`title-${product.id}`}
@@ -104,7 +116,24 @@ function ProductCard({
         onChange={(e) => setBlurb(e.target.value)}
       />
 
-      <div className="sd-label">Price per size</div>
+      {onHand && (
+        <>
+          <label className="sd-label" htmlFor={`image-${product.id}`}>Picture</label>
+          <input
+            id={`image-${product.id}`}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void run(() => api.uploadProductImage(product.id, file));
+              e.target.value = "";
+            }}
+          />
+        </>
+      )}
+
+      <div className="sd-label">Price per size{onHand ? " · number on hand (blank = not counted)" : ""}</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {product.variants.map((variant) => (
           <div key={variant.id} className="sd-row" style={{ gap: 8 }}>
@@ -122,6 +151,18 @@ function ProductCard({
               onChange={(e) => setPrices((p) => ({ ...p, [variant.id]: e.target.value }))}
               style={{ width: 96, padding: "4px 8px" }}
             />
+            {onHand && (
+              <input
+                className="sd-input"
+                type="number"
+                min={0}
+                step={1}
+                aria-label={`Number on hand for ${variant.label}`}
+                value={stock[variant.id] ?? (variant.stock === null ? "" : String(variant.stock))}
+                onChange={(e) => setStock((x) => ({ ...x, [variant.id]: e.target.value }))}
+                style={{ width: 80, padding: "4px 8px" }}
+              />
+            )}
           </div>
         ))}
         {product.variants.length === 0 && (
@@ -139,9 +180,11 @@ function ProductCard({
         >
           {product.published ? "Unpublish" : "Publish"}
         </Btn>
-        <Btn kind="ghost" sm disabled={busy} onClick={() => void run(() => api.syncProduct(product.id))}>
-          Sync from Printful
-        </Btn>
+        {!onHand && (
+          <Btn kind="ghost" sm disabled={busy} onClick={() => void run(() => api.syncProduct(product.id))}>
+            Sync from Printful
+          </Btn>
+        )}
         <div style={{ flex: 1 }} />
         <span className="sd-meta">
           {product.variants.length > 0 &&
@@ -152,12 +195,74 @@ function ProductCard({
   );
 }
 
+/** One option per line: `label | price | number on hand`. */
+function NewStockForm({ onCreated }: { onCreated: (product: StoreProductDTO) => void }) {
+  const [title, setTitle] = useState("");
+  const [blurb, setBlurb] = useState("");
+  const [options, setOptions] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const variants = options
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [label = "", price = "", stock = ""] = line.split("|").map((x) => x.trim());
+        return {
+          label,
+          priceCents: price === "" ? NaN : Math.round(Number(price.replace("$", "")) * 100),
+          stock: stock === "" ? null : Number(stock),
+        };
+      });
+    if (variants.some((v) => !Number.isFinite(v.priceCents))) {
+      setError("Every line needs a price, like: Youth S | 18 | 5");
+      return;
+    }
+    setBusy(true);
+    try {
+      onCreated((await api.createStockProduct({ title, blurb, variants })).product);
+    } catch (err) {
+      setError(errorMessage(err, "That didn't save."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="sd-card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+      <label className="sd-label" htmlFor="new-title">Name</label>
+      <input id="new-title" className="sd-input" required value={title} onChange={(e) => setTitle(e.target.value)} />
+      <label className="sd-label" htmlFor="new-blurb">Description</label>
+      <textarea id="new-blurb" className="sd-input" rows={3} value={blurb} onChange={(e) => setBlurb(e.target.value)} />
+      <label className="sd-label" htmlFor="new-options">
+        Sizes, one per line: label | price | number on hand (leave off if not counted)
+      </label>
+      <textarea
+        id="new-options"
+        className="sd-input"
+        rows={6}
+        required
+        placeholder={"Youth S | 18 | 5\nAdult M | 20 | 3"}
+        value={options}
+        onChange={(e) => setOptions(e.target.value)}
+      />
+      {error && <p className="sd-meta" style={{ color: "var(--warn)" }}>{error}</p>}
+      <Btn kind="primary" sm type="submit" disabled={busy}>Create draft</Btn>
+    </form>
+  );
+}
+
 function Body() {
   const [products, setProducts] = useState<StoreProductDTO[] | null>(null);
   const [catalog, setCatalog] = useState<StorePrintfulCatalogItemDTO[] | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     api.adminProducts().then((res) => setProducts(res.products)).catch(() => setError("Couldn't load products."));
@@ -197,8 +302,20 @@ function Body() {
 
       <div className="sd-row" style={{ justifyContent: "space-between", gap: 8 }}>
         <span className="sd-h2">Products</span>
-        <Btn kind="secondary" sm onClick={() => void loadCatalog()}>Add from Printful</Btn>
+        <div className="sd-row" style={{ gap: 8 }}>
+          <Btn kind="secondary" sm onClick={() => setAdding((a) => !a)}>Add on-hand item</Btn>
+          <Btn kind="secondary" sm onClick={() => void loadCatalog()}>Add from Printful</Btn>
+        </div>
       </div>
+
+      {adding && (
+        <NewStockForm
+          onCreated={(product) => {
+            setProducts((list) => [...(list ?? []), product]);
+            setAdding(false);
+          }}
+        />
+      )}
 
       {catalogError && <p className="sd-lead" style={{ color: "var(--warn)", fontSize: 13.5 }}>{catalogError}</p>}
 

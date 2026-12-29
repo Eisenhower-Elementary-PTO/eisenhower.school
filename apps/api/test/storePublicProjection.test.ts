@@ -31,11 +31,12 @@ import type { StoreOrderRow } from "../src/lib/storeOrder.js";
 /** Every key an anonymous shopper may see. Changing these lists is a deliberate
  *  act — if a test failure sent you here, confirm the new field is genuinely
  *  safe for a logged-out stranger before adding it. */
-const PRODUCT_KEYS = ["slug", "title", "blurb", "imageUrl", "variants", "fromPriceCents"].sort();
+const PRODUCT_KEYS = ["delivery", "slug", "title", "blurb", "imageUrl", "variants", "fromPriceCents"].sort();
 const VARIANT_KEYS = ["id", "label", "imageUrl", "inStock", "priceCents"].sort();
 const ORDER_KEYS = [
   "status",
   "lines",
+  "delivery",
   "subtotalCents",
   "shippingLabel",
   "shippingCents",
@@ -95,6 +96,9 @@ function productRow(overrides: Partial<StoreProductRow> = {}): StoreProductRow {
     synced_at: "2026-09-01T00:00:00.000Z",
     created_at: "2026-08-01T00:00:00.000Z",
     updated_at: "2026-09-01T00:00:00.000Z",
+    kind: "printful",
+    stock_json: null,
+    image_key: null,
     ...overrides,
   };
 }
@@ -147,6 +151,11 @@ function orderRow(overrides: Partial<StoreOrderRow> = {}): StoreOrderRow {
     shipped_at: null,
     created_at: "2026-09-02T13:58:00.000Z",
     updated_at: "2026-09-02T14:00:05.000Z",
+    needs_printful: 1,
+    has_handout: 1,
+    student_name: "Milo Ruiz",
+    student_teacher: "Ms. Ortiz",
+    handed_out_at: null,
     ...overrides,
   };
 }
@@ -268,5 +277,22 @@ describe("orderStatusOf", () => {
   it("cannot be widened from the row", () => {
     const widened = { ...orderRow(), stripe_charge_id: "ch_test_secret" } as StoreOrderRow;
     expect(JSON.stringify(orderStatusOf(widened))).not.toContain("ch_test_secret");
+  });
+});
+
+describe("on-hand items", () => {
+  it("never puts the student on the token page", () => {
+    const body = JSON.stringify(orderStatusOf(orderRow()));
+    expect(body).not.toContain("Milo");
+    expect(body).not.toContain("Ortiz");
+  });
+
+  it("says whether a count is left, not how many", () => {
+    const product = publicProductOf(
+      productRow({ kind: "stock", stock_json: JSON.stringify({ "01VARSM": 7, "01VAR2XL": 0 }) }),
+    );
+    expect(product.delivery).toBe("handout");
+    expect(product.variants.map((v) => v.inStock)).toEqual([true, false, true]);
+    expect(JSON.stringify(product)).not.toContain("stock\":7");
   });
 });

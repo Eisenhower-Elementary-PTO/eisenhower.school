@@ -1630,11 +1630,36 @@ export interface StoreVariantDTO {
   imageUrl: string | null;
   inStock: boolean;
   priceCents: number;
+  /** On-hand count. Null when not counted, and always for Printful. */
+  stock: number | null;
+}
+
+/** "ship" is printed to order and posted; "handout" is on hand and goes home
+ *  with the student. */
+export type StoreDelivery = "ship" | "handout";
+
+export interface StoreStudent {
+  name: string;
+  teacher: string;
+}
+
+export interface StoreNewVariant {
+  label: string;
+  priceCents: number;
+  /** Null or omitted = not counted. */
+  stock?: number | null;
+}
+
+export interface StoreStockProductBody {
+  title: string;
+  blurb?: string | null;
+  variants: StoreNewVariant[];
 }
 
 /** Admin's view of one overlay row. */
 export interface StoreProductDTO {
   id: string;
+  delivery: StoreDelivery;
   printfulSyncProductId: string;
   slug: string;
   /** Resolved: the admin's override, else Printful's own product name. */
@@ -1673,6 +1698,7 @@ export interface PublicStoreVariantDTO {
  *  (merchandising bookkeeping), and anything about wholesale cost or margin,
  *  which has no column here at all and therefore no path to one. */
 export interface PublicStoreProductDTO {
+  delivery: StoreDelivery;
   slug: string;
   title: string;
   blurb: string | null;
@@ -1694,6 +1720,8 @@ export interface StoreLineDTO {
   imageUrl: string | null;
   unitPriceCents: number;
   quantity: number;
+  /** Absent on orders placed before on-hand products, which all shipped. */
+  delivery?: StoreDelivery;
 }
 
 /** What the client asks to be priced. Note what it does NOT carry: a price.
@@ -1779,6 +1807,8 @@ export type PublicStoreOrderStatus = "processing" | "shipped" | "problem";
 export interface PublicStoreOrderDTO {
   status: PublicStoreOrderStatus;
   lines: StoreLineDTO[];
+  /** Whether anything in the order is posted, handed out, or both. */
+  delivery: StoreDelivery | "both";
   subtotalCents: number;
   shippingLabel: string;
   shippingCents: number;
@@ -1801,6 +1831,10 @@ export interface StoreOrderDTO {
   status: StoreOrderStatus;
   /** Paid with a Stripe test card: Printful holds it as an unbilled draft. */
   testMode: boolean;
+  /** Set when the order holds on-hand items. */
+  student: StoreStudent | null;
+  awaitingHandout: boolean;
+  handedOutAt: string | null;
   userId: string | null;
   email: string;
   lines: StoreLineDTO[];
@@ -1845,6 +1879,8 @@ export interface StoreProductPatchBody {
   published?: boolean;
   /** Per-variant prices, by our variant id. Variants omitted keep their price. */
   variantPrices?: Record<string, number>;
+  /** On-hand products only. Send just the counts that changed. */
+  variantStock?: Record<string, number | null>;
 }
 
 // ── PTO planning boards ────────────────────────────────────────────────────

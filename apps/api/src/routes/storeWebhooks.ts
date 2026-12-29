@@ -31,8 +31,8 @@ import {
   sendShippedEmail,
   submitOrder,
 } from "../lib/storeOrder.js";
+import { abandonOrder } from "../lib/storeStock.js";
 import { verifyWebhook } from "../lib/stripe.js";
-import { nowIso } from "../lib/time.js";
 
 export const storeWebhooks = new Hono<HonoEnv>();
 
@@ -147,24 +147,14 @@ storeWebhooks.post("/stripe", async (c) => {
       // above declined to advance it), so the same guard that protects the sweep
       // marks it here — and cannot reach back and undo an order that was paid on
       // a second attempt.
-      await c.env.DB.prepare(
-        `UPDATE store_order SET status = 'abandoned', updated_at = ?
-          WHERE id = ? AND status = 'awaiting_payment'`,
-      )
-        .bind(nowIso(), orderId)
-        .run();
+      await abandonOrder(c.env, orderId);
       return c.json({ ok: true });
     }
 
     case "checkout.session.expired": {
       // Stripe knows before our sweep does. Same guard, so this can't reach back
       // and abandon something that was paid on a second attempt.
-      await c.env.DB.prepare(
-        `UPDATE store_order SET status = 'abandoned', updated_at = ?
-          WHERE id = ? AND status = 'awaiting_payment'`,
-      )
-        .bind(nowIso(), orderId)
-        .run();
+      await abandonOrder(c.env, orderId);
       return c.json({ ok: true });
     }
 

@@ -30,6 +30,7 @@ import { writeAudit } from "./audit.js";
 import { sha256 } from "./crypto.js";
 import { sendEmail } from "./email.js";
 import { ulid } from "./ids.js";
+import { abandonOrder, releaseAbandonedStock } from "./storeStock.js";
 import { confirmOrder, createOrder, findOrder, type PrintfulRemoteOrder } from "./printful.js";
 import { notifySlackForAudit } from "./slackNotify.js";
 import { assertLinesStillSellable, printfulIdsForLines, StoreError } from "./store.js";
@@ -91,6 +92,11 @@ export interface StoreOrderRow {
   shipped_at: string | null;
   created_at: string;
   updated_at: string;
+  needs_printful: number;
+  has_handout: number;
+  student_name: string | null;
+  student_teacher: string | null;
+  handed_out_at: string | null;
 }
 
 const SELECT_ORDER = `SELECT id, user_id, email, status, status_token_hash, stripe_session_id,
@@ -98,7 +104,8 @@ const SELECT_ORDER = `SELECT id, user_id, email, status, status_token_hash, stri
          shipping_label, subtotal_cents, shipping_cents, total_cents, currency,
          printful_order_id, submit_attempts, last_submit_error, fulfillment_status,
          tracking_number, tracking_url, carrier, paid_at, submitted_at, shipped_at,
-         created_at, updated_at
+         created_at, updated_at, needs_printful, has_handout, student_name,
+         student_teacher, handed_out_at
     FROM store_order`;
 
 function lines(row: StoreOrderRow): StoreLineDTO[] {
@@ -236,6 +243,7 @@ export function orderStatusOf(row: StoreOrderRow): PublicStoreOrderDTO {
   return {
     status: publicStatus(row.status),
     lines: lines(row),
+    delivery: !row.has_handout ? "ship" : row.needs_printful ? "both" : "handout",
     subtotalCents: row.subtotal_cents,
     shippingLabel: row.shipping_label,
     shippingCents: row.shipping_cents,
@@ -273,6 +281,15 @@ export function orderDto(row: StoreOrderRow): StoreOrderDTO {
     status: row.status,
     userId: row.user_id,
     testMode: !isLivePayment(row),
+    student: row.has_handout
+      ? { name: row.student_name ?? "", teacher: row.student_teacher ?? "" }
+      : null,
+    awaitingHandout:
+      row.has_handout === 1 &&
+      !row.handed_out_at &&
+      row.status !== "awaiting_payment" &&
+      row.status !== "abandoned",
+    handedOutAt: row.handed_out_at,
     email: row.email,
     lines: lines(row),
     shippingAddress: address(row),
@@ -326,12 +343,18 @@ export async function startCheckout(
   if (!token) throw new StoreError("The store is not fully configured. Please try again later.");
   const now = nowIso();
 
-  await env.DB.prepare(
+  const handout = quote.lines.filter((l) => l.delivery === "handout");
+  const ships = quote.lines.length > handout.length;
+  const held = new Map<string, number>();
+  for (const l of handout) held.set(l.variantId, (held.get(l.variantId) ?? 0) + l.quantity);
+
+  const insert = env.DB.prepare(
     `INSERT INTO store_order
        (id, user_id, email, status, status_token_hash, cart_json, shipping_address_json,
         shipping_rate_id, shipping_label, subtotal_cents, shipping_cents, total_cents,
-        currency, created_at, updated_at)
-     VALUES (?,?,?,'awaiting_payment',?,?,?,?,?,?,?,?,?,?,?)`,
+        currency, created_at, updated_at, needs_printful, has_handout, student_name,
+        student_teacher)
+     VALUES (?,?,?,'awaiting_payment',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   )
     .bind(
       orderId,
@@ -348,8 +371,30 @@ export async function startCheckout(
       quote.currency,
       now,
       now,
-    )
-    .run();
+      ships ? 1 : 0,
+      handout.length ? 1 : 0,
+      quote.student?.name ?? null,
+      quote.student?.teacher ?? null,
+    );
+
+  // One batch, so the order and the stock it holds exist together or not at all:
+  // taking a count below zero fails store_stock's CHECK and rolls both back.
+  try {
+    await env.DB.batch([
+      insert,
+      ...[...held].flatMap(([variantId, quantity]) => [
+        env.DB.prepare(
+          "UPDATE store_stock SET quantity = quantity - ?, updated_at = ? WHERE variant_id = ?",
+        ).bind(quantity, now, variantId),
+        env.DB.prepare(
+          "INSERT INTO store_reservation (order_id, variant_id, quantity) VALUES (?,?,?)",
+        ).bind(orderId, variantId, quantity),
+      ]),
+    ]);
+  } catch (err) {
+    if (!String(err).includes("CHECK constraint")) throw err;
+    throw new StoreError("Something in your cart just sold out. Please check the quantities.");
+  }
 
   const session = await createCheckoutSession(env, {
     orderId,
@@ -363,7 +408,9 @@ export async function startCheckout(
     shippingLabel: quote.shippingLabel,
     shippingCents: quote.shippingCents,
     currency: quote.currency,
-    shipTo: {
+    // Stripe's minimum is 30 minutes. Held stock should not wait a day.
+    expiresAt: held.size ? Math.floor(Date.now() / 1000) + 31 * 60 : null,
+    shipTo: !ships ? null : {
       name: quote.address.name,
       line1: quote.address.line1,
       line2: quote.address.line2 ?? null,
@@ -378,9 +425,8 @@ export async function startCheckout(
   });
 
   if (!session.ok) {
-    // The row stays `awaiting_payment` and the sweep will abandon it. Leaving it
-    // is better than deleting: "a checkout was attempted and Stripe refused" is
-    // a fact worth being able to see.
+    // No session means nobody can pay this, so give back what it holds now.
+    await abandonOrder(env, orderId);
     throw new StoreError("We couldn't start checkout. Please try again in a moment.");
   }
 
@@ -389,6 +435,23 @@ export async function startCheckout(
     .run();
 
   return { orderId, checkoutUrl: session.value.url };
+}
+
+/** Record that the on-hand items reached the student. An order with nothing to
+ *  print is complete at that point, so it becomes `shipped`. */
+export async function markHandedOut(env: Env, orderId: string): Promise<boolean> {
+  const now = nowIso();
+  const res = await env.DB.prepare(
+    `UPDATE store_order
+        SET handed_out_at = ?1, updated_at = ?1,
+            status = CASE WHEN needs_printful = 0 THEN 'shipped' ELSE status END,
+            shipped_at = CASE WHEN needs_printful = 0 THEN ?1 ELSE shipped_at END
+      WHERE id = ?2 AND has_handout = 1 AND handed_out_at IS NULL
+        AND status NOT IN ('awaiting_payment', 'abandoned')`,
+  )
+    .bind(now, orderId)
+    .run();
+  return Boolean(res.meta?.changes);
 }
 
 // ── Payment ─────────────────────────────────────────────────────────────────
@@ -440,7 +503,7 @@ export async function submitOrder(env: Env, orderId: string): Promise<void> {
   const claim = await env.DB.prepare(
     `UPDATE store_order
         SET status = 'submitting', submit_attempts = submit_attempts + 1, updated_at = ?
-      WHERE id = ?
+      WHERE id = ? AND needs_printful = 1
         AND (status = 'paid' OR (status = 'submitting' AND updated_at < ?))`,
   )
     .bind(now, orderId, staleBefore)
@@ -631,7 +694,8 @@ export async function retryStuckOrders(env: Env): Promise<void> {
   const staleBefore = new Date(Date.now() - SUBMIT_STALE_MS).toISOString();
   const rows = await env.DB.prepare(
     `SELECT id FROM store_order
-      WHERE status = 'paid' OR (status = 'submitting' AND updated_at < ?)
+      WHERE needs_printful = 1
+        AND (status = 'paid' OR (status = 'submitting' AND updated_at < ?))
       ORDER BY created_at ASC
       LIMIT 25`,
   )
@@ -687,6 +751,7 @@ export async function sweepAbandonedOrders(env: Env): Promise<void> {
       .run();
     const n = res.meta?.changes ?? 0;
     if (n > 0) console.log(`[sweep] abandoned ${n} unpaid store orders`);
+    await releaseAbandonedStock(env);
   } catch (err) {
     console.error(`[sweep] store orders failed: ${String(err)}`);
   }
@@ -725,6 +790,12 @@ export async function sendOrderConfirmation(env: Env, row: StoreOrderRow): Promi
   const total = money(row.total_cents, row.currency);
   const school = env.SCHOOL_NAME;
 
+  const note = !row.has_handout
+    ? "It's printed to order, so give it a few days before it ships."
+    : row.needs_printful
+      ? "Printed items ship in a few days. Everything else goes home from school."
+      : "Your items go home from school with your student.";
+
   await sendEmail(env, {
     to: row.email,
     subject: `Your ${school} store order`,
@@ -736,11 +807,11 @@ export async function sendOrderConfirmation(env: Env, row: StoreOrderRow): Promi
       `<tr><td style="padding:8px 12px 0 0;font-weight:600">Total</td>` +
       `<td style="padding:8px 0 0;text-align:right;font-weight:600">${total}</td></tr></table>` +
       (url ? `<p><a href="${esc(url)}">Check your order status</a></p>` : "") +
-      `<p style="color:#555">It's printed to order, so give it a few days before it ships.</p>`,
+      `<p style="color:#555">${note}</p>`,
     text:
       `Thanks — we've got your order.\n\n${text}\n  ${row.shipping_label}  ${money(row.shipping_cents, row.currency)}\n  Total  ${total}\n\n` +
       (url ? `Check your order status: ${url}\n\n` : "") +
-      `It's printed to order, so give it a few days before it ships.\n`,
+      `${note}\n`,
   });
 }
 

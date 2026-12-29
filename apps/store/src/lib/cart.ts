@@ -14,7 +14,7 @@
 // amount from `store_product`, and a price cached here would only be a number
 // the checkout has to ignore.
 
-import type { StoreCartItemInput } from "@sd/shared";
+import type { StoreCartItemInput, StoreDelivery } from "@sd/shared";
 
 const KEY = "sd_store_cart";
 const MAX_LINES = 20;
@@ -28,6 +28,8 @@ export interface CartLine extends StoreCartItemInput {
   title: string;
   variantLabel: string;
   imageUrl: string | null;
+  /** Which fields checkout asks for. The server decides again regardless. */
+  delivery?: StoreDelivery;
 }
 
 function isLine(v: unknown): v is CartLine {

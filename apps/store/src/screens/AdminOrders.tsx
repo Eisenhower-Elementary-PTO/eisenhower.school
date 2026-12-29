@@ -23,7 +23,7 @@ import { useIsDesktop } from "../lib/useIsDesktop.js";
 import { api, errorMessage, money } from "../lib/api.js";
 import type { StoreOrderDTO } from "@sd/shared";
 
-const FILTERS = ["needs help", "all", "paid", "submitted", "shipped", "abandoned"] as const;
+const FILTERS = ["needs help", "to hand out", "all", "paid", "submitted", "shipped", "abandoned"] as const;
 type Filter = (typeof FILTERS)[number];
 
 function tone(status: StoreOrderDTO["status"]): "blue" | "orange" | "line" | "" {
@@ -36,6 +36,19 @@ function tone(status: StoreOrderDTO["status"]): "blue" | "orange" | "line" | "" 
 function Row({ order, onChange }: { order: StoreOrderDTO; onChange: (next: StoreOrderDTO) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handOut = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.markHandedOut(order.id);
+      if (res.order) onChange(res.order);
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't mark that order."));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const retry = async () => {
     setBusy(true);
@@ -81,11 +94,31 @@ function Row({ order, onChange }: { order: StoreOrderDTO; onChange: (next: Store
         <span>{money(order.totalCents, order.currency)}</span>
       </div>
 
-      <div className="sd-meta">
-        {order.shippingAddress.line1}
-        {order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ""}, {order.shippingAddress.city}{" "}
-        {order.shippingAddress.state} {order.shippingAddress.postalCode}
-      </div>
+      {order.shippingAddress.line1 && (
+        <div className="sd-meta">
+          {order.shippingAddress.line1}
+          {order.shippingAddress.line2 ? `, ${order.shippingAddress.line2}` : ""}, {order.shippingAddress.city}{" "}
+          {order.shippingAddress.state} {order.shippingAddress.postalCode}
+        </div>
+      )}
+
+      {order.student && (
+        <div className="sd-meta">
+          For {order.student.name} · {order.student.teacher}
+          {order.handedOutAt ? ` · handed out ${order.handedOutAt.slice(0, 10)}` : ""}
+        </div>
+      )}
+
+      {order.awaitingHandout && (
+        <div className="sd-row" style={{ gap: 8 }}>
+          <Btn kind="primary" sm disabled={busy} onClick={() => void handOut()}>
+            Mark handed out
+          </Btn>
+          {order.status !== "fulfillment_failed" && error && (
+            <span className="sd-meta" style={{ color: "var(--warn)" }}>{error}</span>
+          )}
+        </div>
+      )}
 
       {order.printfulOrderId && <div className="sd-meta">Printful #{order.printfulOrderId}</div>}
       {order.trackingNumber && (
@@ -126,11 +159,15 @@ function Body() {
       // narrows what it shows. Asking the server for `fulfillment_failed` alone
       // would hide the `paid` orders that are stuck mid-retry, which is the
       // other half of "needs help".
-      const res = await api.adminOrders(next === "all" || next === "needs help" ? undefined : next);
+      const res = await api.adminOrders(
+        next === "all" || next === "needs help" || next === "to hand out" ? undefined : next,
+      );
       setOrders(
         next === "needs help"
           ? res.orders.filter((o) => o.status === "fulfillment_failed" || o.submitAttempts > 1)
-          : res.orders,
+          : next === "to hand out"
+            ? res.orders.filter((o) => o.awaitingHandout)
+            : res.orders,
       );
     } catch (err) {
       setError(errorMessage(err, "Couldn't load orders."));

@@ -35,7 +35,7 @@ import {
   setQuantity,
   type CartLine,
 } from "../lib/cart.js";
-import type { StoreAddressInput, StoreShippingRateDTO } from "@sd/shared";
+import type { StoreAddressInput, StoreShippingRateDTO, StoreStudent } from "@sd/shared";
 
 const BLANK: StoreAddressInput = {
   name: "",
@@ -52,6 +52,16 @@ const BLANK: StoreAddressInput = {
  *  their address. Deliberately NOT the email-plus-address of someone who never
  *  bought anything sitting on our server — this is their own browser. */
 const ADDRESS_KEY = "sd_store_ship_to";
+const STUDENT_KEY = "sd_store_student";
+
+function loadStudent(): StoreStudent {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(STUDENT_KEY) ?? "{}") as Partial<StoreStudent>;
+    return { name: parsed.name ?? "", teacher: parsed.teacher ?? "" };
+  } catch {
+    return { name: "", teacher: "" };
+  }
+}
 
 function loadAddress(): { address: StoreAddressInput; email: string } {
   try {
@@ -158,6 +168,7 @@ function useAddFromQuery(onAdded: (lines: CartLine[]) => void) {
               title: product.title,
               variantLabel: variant.label,
               imageUrl: variant.imageUrl ?? product.imageUrl,
+              delivery: product.delivery,
             }),
           );
         }
@@ -189,6 +200,9 @@ function CartBody() {
   const initial = useMemo(loadAddress, []);
   const [address, setAddress] = useState<StoreAddressInput>(initial.address);
   const [email, setEmail] = useState(initial.email);
+  const [student, setStudent] = useState<StoreStudent>(loadStudent);
+  const ships = lines.some((l) => l.delivery !== "handout");
+  const handout = lines.some((l) => l.delivery === "handout");
 
   const [rates, setRates] = useState<StoreShippingRateDTO[] | null>(null);
   const [subtotalCents, setSubtotalCents] = useState(0);
@@ -202,7 +216,7 @@ function CartBody() {
   useEffect(() => {
     setRates(null);
     setRateId(null);
-  }, [lines, address.line1, address.city, address.state, address.postalCode, address.country]);
+  }, [lines, student.name, student.teacher, address.line1, address.city, address.state, address.postalCode, address.country]);
 
   const set = (key: keyof StoreAddressInput) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setAddress((a) => ({ ...a, [key]: e.target.value }));
@@ -213,6 +227,11 @@ function CartBody() {
     setBusy(true);
     try {
       saveAddress(address, email);
+      try {
+        window.localStorage.setItem(STUDENT_KEY, JSON.stringify(student));
+      } catch {
+        /* storage disabled */
+      }
       const res = await api.shippingRates(cartItems(lines), address);
       setRates(res.rates);
       setSubtotalCents(res.subtotalCents);
@@ -232,7 +251,7 @@ function CartBody() {
       // Quote and checkout are back to back on purpose: the quote's thirty
       // minutes are for a slow card form, not for a slow decision, and minting
       // it at the moment of purchase means the shopper pays what they just saw.
-      const quote = await api.quote(cartItems(lines), address, email, rateId);
+      const quote = await api.quote(cartItems(lines), address, email, rateId, student);
       const { checkoutUrl } = await api.checkout(quote.token);
       // Leaving the SPA entirely. The cart is deliberately NOT cleared here —
       // a shopper who backs out of Stripe must come back to a full cart, and
@@ -284,7 +303,7 @@ function CartBody() {
       </div>
 
       <form onSubmit={getRates} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="sd-h2">{t("storeWhereTo")}</div>
+        <div className="sd-h2">{t(ships ? "storeWhereTo" : "storeYourDetails")}</div>
 
         <label className="sd-label" htmlFor="ship-email">{t("storeEmail")}</label>
         <input
@@ -300,40 +319,68 @@ function CartBody() {
         <label className="sd-label" htmlFor="ship-name">{t("storeFullName")}</label>
         <input id="ship-name" className="sd-input" autoComplete="name" required value={address.name} onChange={set("name")} />
 
-        <label className="sd-label" htmlFor="ship-line1">{t("storeAddress1")}</label>
-        <input id="ship-line1" className="sd-input" autoComplete="address-line1" required value={address.line1} onChange={set("line1")} />
+        {ships && (
+          <>
+            <label className="sd-label" htmlFor="ship-line1">{t("storeAddress1")}</label>
+            <input id="ship-line1" className="sd-input" autoComplete="address-line1" required value={address.line1} onChange={set("line1")} />
 
-        <label className="sd-label" htmlFor="ship-line2">{t("storeAddress2")}</label>
-        <input id="ship-line2" className="sd-input" autoComplete="address-line2" value={address.line2 ?? ""} onChange={set("line2")} />
+            <label className="sd-label" htmlFor="ship-line2">{t("storeAddress2")}</label>
+            <input id="ship-line2" className="sd-input" autoComplete="address-line2" value={address.line2 ?? ""} onChange={set("line2")} />
 
-        <div className="sd-row" style={{ gap: 10, alignItems: "flex-end" }}>
-          <div style={{ flex: 2, minWidth: 0 }}>
-            <label className="sd-label" htmlFor="ship-city">{t("storeCity")}</label>
-            <input id="ship-city" className="sd-input" autoComplete="address-level2" required value={address.city} onChange={set("city")} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <label className="sd-label" htmlFor="ship-state">{t("storeState")}</label>
-            <input id="ship-state" className="sd-input" autoComplete="address-level1" required maxLength={2} value={address.state} onChange={set("state")} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <label className="sd-label" htmlFor="ship-zip">{t("storePostalCode")}</label>
-            <input id="ship-zip" className="sd-input" autoComplete="postal-code" required value={address.postalCode} onChange={set("postalCode")} />
-          </div>
-        </div>
+            <div className="sd-row" style={{ gap: 10, alignItems: "flex-end" }}>
+              <div style={{ flex: 2, minWidth: 0 }}>
+                <label className="sd-label" htmlFor="ship-city">{t("storeCity")}</label>
+                <input id="ship-city" className="sd-input" autoComplete="address-level2" required value={address.city} onChange={set("city")} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <label className="sd-label" htmlFor="ship-state">{t("storeState")}</label>
+                <input id="ship-state" className="sd-input" autoComplete="address-level1" required maxLength={2} value={address.state} onChange={set("state")} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <label className="sd-label" htmlFor="ship-zip">{t("storePostalCode")}</label>
+                <input id="ship-zip" className="sd-input" autoComplete="postal-code" required value={address.postalCode} onChange={set("postalCode")} />
+              </div>
+            </div>
+          </>
+        )}
 
         <label className="sd-label" htmlFor="ship-phone">{t("storePhone")}</label>
         <input id="ship-phone" className="sd-input" autoComplete="tel" value={address.phone ?? ""} onChange={set("phone")} />
 
+        {handout && (
+          <>
+            <label className="sd-label" htmlFor="student-name">{t("storeStudentName")}</label>
+            <input
+              id="student-name"
+              className="sd-input"
+              required
+              maxLength={120}
+              value={student.name}
+              onChange={(e) => setStudent((x) => ({ ...x, name: e.target.value }))}
+            />
+            <label className="sd-label" htmlFor="student-teacher">{t("storeTeacher")}</label>
+            <input
+              id="student-teacher"
+              className="sd-input"
+              required
+              maxLength={120}
+              value={student.teacher}
+              onChange={(e) => setStudent((x) => ({ ...x, teacher: e.target.value }))}
+            />
+            <p className="sd-meta">{t("storeHandoutNote")}</p>
+          </>
+        )}
+
         {!rates && (
           <Btn kind="primary" block disabled={busy} type="submit">
-            {t("storeGetShipping")}
+            {t(ships ? "storeGetShipping" : "storeContinue")}
           </Btn>
         )}
       </form>
 
       {rates && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div className="sd-h2">{t("storeChooseShipping")}</div>
+          <div className="sd-h2">{t(ships ? "storeChooseShipping" : "storeDelivery")}</div>
           {rates.map((rate) => (
             <label key={rate.id} className="sd-fieldcard sd-row" style={{ gap: 10, cursor: "pointer" }}>
               <input

@@ -60,12 +60,13 @@ ${footer(t, "/", locale)}
   }
 
   const order = data.order;
+  const handoutOnly = order.delivery === "handout";
   const headline =
     order.status === "shipped"
-      ? t("storeOrderShipped")
+      ? t(handoutOnly ? "storeOrderHandedOut" : "storeOrderShipped")
       : order.status === "problem"
         ? t("storeOrderProblem")
-        : t("storeOrderProcessing");
+        : t(handoutOnly ? "storeHandoutNote" : "storeOrderProcessing");
 
   const lines = order.lines
     .map(
@@ -94,7 +95,8 @@ ${header(t, SCHOOL, locale)}
       <div class="st-status">
         <h2>${escapeHtml(headline)}</h2>
         ${order.status === "problem" ? `<p>${escapeHtml(t("storeOrderProblemNote"))}</p>` : ""}
-        ${order.status === "processing" ? `<p>${escapeHtml(t("storeMadeToOrder"))}</p>` : ""}
+        ${order.status === "processing" && !handoutOnly ? `<p>${escapeHtml(t("storeMadeToOrder"))}</p>` : ""}
+        ${order.status === "processing" && order.delivery === "both" ? `<p>${escapeHtml(t("storeHandoutNote"))}</p>` : ""}
       </div>
 ${tracking}
       <table class="st-lines">
@@ -106,11 +108,11 @@ ${lines}
           money(order.totalCents, order.currency),
         )}</td></tr>
       </table>
-      <p class="st-desc" style="margin-top:18px;font-size:13.5px;color:var(--ink-3)">
+${handoutOnly ? "" : `      <p class="st-desc" style="margin-top:18px;font-size:13.5px;color:var(--ink-3)">
         ${escapeHtml(t("storeShipTo"))}: ${escapeHtml(order.shipTo.name)}, ${escapeHtml(
           order.shipTo.city,
         )} ${escapeHtml(order.shipTo.state)} ${escapeHtml(order.shipTo.postalCode)}
-      </p>
+      </p>`}
 ${footer(t, "/", locale)}
     </div>`;
 

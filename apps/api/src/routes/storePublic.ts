@@ -101,6 +101,41 @@ function coerceAddress(raw: unknown): StoreAddressInput {
   };
 }
 
+/** On-hand items are not posted, so only the buyer's name matters. */
+function handoutAddress(raw: unknown): StoreAddressInput {
+  const a = (raw ?? {}) as Record<string, unknown>;
+  return {
+    name: field(a.name, "Name"),
+    line1: "",
+    line2: null,
+    city: "",
+    state: "",
+    postalCode: "",
+    country: "US",
+    phone: optional(a.phone),
+  };
+}
+
+const HANDOUT_RATE = {
+  id: "HANDOUT",
+  label: "Sent home with your student",
+  amountCents: 0,
+  deliveryEstimate: null,
+};
+
+/** The options for a priced cart: Printful's when anything ships, else one free one. */
+async function optionsFor(
+  env: HonoEnv["Bindings"],
+  rawAddress: unknown,
+  cart: PricedCart,
+): Promise<{ address: StoreAddressInput; rates: PrintfulResult<PrintfulRate[]> }> {
+  if (cart.printful.length === 0) {
+    return { address: handoutAddress(rawAddress), rates: { ok: true, value: [HANDOUT_RATE] } };
+  }
+  const address = coerceAddress(rawAddress);
+  return { address, rates: await ratesFor(env, address, cart) };
+}
+
 function coerceEmail(raw: unknown): string {
   const s = String(raw ?? "").trim().toLowerCase();
   // Deliberately loose: the confirmation email either arrives or it doesn't, and
@@ -179,10 +214,8 @@ storePublic.post("/shipping-rates", async (c) => {
   if (await overLimit(c)) return c.json(bad(TOO_MANY), 429);
   try {
     const body = await c.req.json<{ items?: unknown; address?: unknown }>();
-    const address = coerceAddress(body.address);
     const cart = await priceCart(c.env, coerceItems(body.items));
-
-    const rates = await ratesFor(c.env, address, cart);
+    const { rates } = await optionsFor(c.env, body.address, cart);
     if (!rates.ok) return c.json(bad(RATES_FAILED), 400);
     if (rates.value.length === 0) {
       return c.json(bad("We can't ship to that address."), 400);
@@ -209,13 +242,23 @@ storePublic.post("/shipping-rates", async (c) => {
 storePublic.post("/quote", async (c) => {
   if (await overLimit(c)) return c.json(bad(TOO_MANY), 429);
   try {
-    const body = await c.req.json<{ items?: unknown; address?: unknown; email?: unknown; rateId?: unknown }>();
-    const address = coerceAddress(body.address);
+    const body = await c.req.json<{
+      items?: unknown;
+      address?: unknown;
+      email?: unknown;
+      rateId?: unknown;
+      student?: unknown;
+    }>();
     const email = coerceEmail(body.email);
     const rateId = field(body.rateId, "Shipping method");
     const cart = await priceCart(c.env, coerceItems(body.items));
+    let student = null;
+    if (cart.lines.some((l) => l.delivery === "handout")) {
+      const s = (body.student ?? {}) as Record<string, unknown>;
+      student = { name: field(s.name, "Student's name"), teacher: field(s.teacher, "Classroom teacher") };
+    }
 
-    const rates = await ratesFor(c.env, address, cart);
+    const { address, rates } = await optionsFor(c.env, body.address, cart);
     if (!rates.ok) return c.json(bad(RATES_FAILED), 400);
 
     // The rate is looked up in Printful's fresh answer, never taken from the
@@ -228,6 +271,7 @@ storePublic.post("/quote", async (c) => {
       email,
       address,
       lines: cart.lines,
+      student,
       subtotalCents: cart.subtotalCents,
       shippingRateId: chosen.id,
       shippingLabel: chosen.label,

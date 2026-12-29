@@ -96,7 +96,7 @@ ${header(t, SCHOOL, locale)}
           ${product.blurb ? `<p class="st-desc">${escapeHtml(product.blurb)}</p>` : ""}
 ${buy}
           <p class="st-desc" style="margin-top:18px;font-size:13.5px;color:var(--ink-3)">${escapeHtml(
-            t("storeMadeToOrder"),
+            t(product.delivery === "handout" ? "storeHandoutNote" : "storeMadeToOrder"),
           )}</p>
         </div>
       </div>

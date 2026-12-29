@@ -178,6 +178,18 @@ app.get("/newsletter-media/:key", async (c) => {
   return new Response(obj.body, { headers });
 });
 
+// Photos of on-hand store items (R2). Public, from a bucket of their own, and
+// written under a fresh key each time.
+app.get("/store-media/:key", async (c) => {
+  const obj = await c.env.STORE_MEDIA.get(c.req.param("key"));
+  if (!obj) return c.notFound();
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set("etag", obj.httpEtag);
+  headers.set("cache-control", "public, max-age=31536000, immutable");
+  return new Response(obj.body, { headers });
+});
+
 // Lost & found photos (R2), from a bucket of their own (invariant 33). Served
 // here ONLY while the item is listed — a held photo may show a child's name, a
 // hidden one a face — so the key alone is not an access rule, the same lesson
