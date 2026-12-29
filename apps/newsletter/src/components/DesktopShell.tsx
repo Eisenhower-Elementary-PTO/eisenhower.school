@@ -80,7 +80,6 @@ export function DesktopShell({
               <Avatar name={displayName} size={32} color="var(--blue)" />
               <div style={{ lineHeight: 1.1, textAlign: "left" }}>
                 <div style={{ fontSize: 13.5, fontWeight: 700 }}>{displayName}</div>
-                <div style={{ fontSize: 11, color: "var(--ink-3)", fontWeight: 600 }}>{me.user.email}</div>
               </div>
               <Icon name="chevdown" size={15} stroke={2.2} style={{ color: "var(--ink-3)" }} />
             </button>
