@@ -1656,6 +1656,11 @@ export interface StoreStockProductBody {
   variants: StoreNewVariant[];
 }
 
+export interface StoreImageDTO {
+  id: string;
+  url: string;
+}
+
 /** Admin's view of one overlay row. */
 export interface StoreProductDTO {
   id: string;
@@ -1669,6 +1674,8 @@ export interface StoreProductDTO {
   titleOverride: string | null;
   blurb: string | null;
   imageUrl: string | null;
+  /** Uploaded pictures, in display order. Printful's own is `imageUrl`. */
+  images: StoreImageDTO[];
   published: boolean;
   sortOrder: number;
   variants: StoreVariantDTO[];
@@ -1703,6 +1710,8 @@ export interface PublicStoreProductDTO {
   title: string;
   blurb: string | null;
   imageUrl: string | null;
+  /** Every picture, main one first. */
+  images: string[];
   variants: PublicStoreVariantDTO[];
   /** Cheapest variant, so a catalog tile can say "from $24" without the caller
    *  reducing over `variants` and getting it subtly different each time. */
@@ -1881,6 +1890,10 @@ export interface StoreProductPatchBody {
   variantPrices?: Record<string, number>;
   /** On-hand products only. Send just the counts that changed. */
   variantStock?: Record<string, number | null>;
+  /** On-hand products only. */
+  variantLabels?: Record<string, string>;
+  addVariants?: StoreNewVariant[];
+  removeVariants?: string[];
 }
 
 // ── PTO planning boards ────────────────────────────────────────────────────

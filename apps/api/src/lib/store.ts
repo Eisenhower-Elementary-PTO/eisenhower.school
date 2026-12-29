@@ -12,7 +12,9 @@ import type {
   PublicStoreVariantDTO,
   StoreCartItemInput,
   StoreDelivery,
+  StoreImageDTO,
   StoreLineDTO,
+  StoreNewVariant,
   StoreStockProductBody,
   StoreProductDTO,
   StoreProductPatchBody,
@@ -53,7 +55,8 @@ export interface StoreProductRow {
   kind: "printful" | "stock";
   /** `{variantId: quantity}` for a stock product, from `store_stock`. */
   stock_json: string | null;
-  image_key: string | null;
+  /** `[{id, url}]` of uploaded pictures. */
+  images_json: string;
 }
 
 /** A cached variant as it is stored inside `variants_json`.
@@ -97,7 +100,7 @@ function storedVariants(row: StoreProductRow): StoredVariant[] {
 
 const SELECT_PRODUCT = `SELECT id, printful_sync_product_id, slug, printful_title, title_override,
          blurb, image_url, sort_order, published_at, variants_json, synced_at,
-         created_at, updated_at, kind, image_key,
+         created_at, updated_at, kind, images_json,
          (SELECT json_group_object(s.variant_id, s.quantity) FROM store_stock s
            WHERE s.product_id = store_product.id) AS stock_json
     FROM store_product`;
@@ -123,6 +126,17 @@ export function delivery(row: Pick<StoreProductRow, "kind">): StoreDelivery {
   return row.kind === "stock" ? "handout" : "ship";
 }
 
+function uploads(row: StoreProductRow): StoreImageDTO[] {
+  const parsed = JSON.parse(row.images_json || "[]") as StoreImageDTO[];
+  return parsed.map((i) => ({ id: i.id, url: i.url }));
+}
+
+/** Every picture, main one first. */
+function gallery(row: StoreProductRow): string[] {
+  const own = uploads(row).map((i) => i.url);
+  return row.kind === "printful" && row.image_url ? [row.image_url, ...own] : own;
+}
+
 export function productDto(row: StoreProductRow): StoreProductDTO {
   return {
     id: row.id,
@@ -134,6 +148,7 @@ export function productDto(row: StoreProductRow): StoreProductDTO {
     titleOverride: row.title_override,
     blurb: row.blurb,
     imageUrl: row.image_url,
+    images: uploads(row),
     published: row.published_at !== null,
     sortOrder: row.sort_order,
     variants: parseVariants(row).map(adminVariant),
@@ -174,6 +189,7 @@ export function publicProductOf(row: StoreProductRow): PublicStoreProductDTO {
     title: productTitle(row),
     blurb: row.blurb,
     imageUrl: row.image_url,
+    images: gallery(row),
     variants,
     // Computed here rather than in each caller so a tile, a product page and an
     // SSR meta tag can't disagree about what "from" means.
@@ -323,6 +339,20 @@ function coerceStock(value: unknown): number | null {
   return n;
 }
 
+function newVariant(v: StoreNewVariant): StoredVariant {
+  const label = optionalText(v?.label, 80);
+  if (!label) throw new StoreError("Every option needs a label.");
+  return {
+    id: ulid(),
+    printfulSyncVariantId: "",
+    printfulCatalogVariantId: "",
+    label,
+    imageUrl: null,
+    inStock: true,
+    priceCents: clampPrice(v.priceCents),
+  };
+}
+
 /** Add an on-hand product, unpublished like an imported one. */
 export async function createStockProduct(env: Env, body: StoreStockProductBody): Promise<StoreProductRow> {
   const title = optionalText(body.title, MAX_TITLE);
@@ -332,19 +362,7 @@ export async function createStockProduct(env: Env, body: StoreStockProductBody):
 
   const id = ulid();
   const now = nowIso();
-  const variants = input.map((v) => {
-    const label = optionalText(v?.label, 80);
-    if (!label) throw new StoreError("Every option needs a label.");
-    return {
-      id: ulid(),
-      printfulSyncVariantId: "",
-      printfulCatalogVariantId: "",
-      label,
-      imageUrl: null,
-      inStock: true,
-      priceCents: clampPrice(v.priceCents),
-    };
-  });
+  const variants = input.map(newVariant);
   const counts = input.map((v) => coerceStock(v.stock));
   const slug = await uniqueProductSlug(env, slugifyTitle(title));
 
@@ -384,34 +402,77 @@ export const STORE_IMAGE_TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 export const MAX_STORE_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGES = 8;
 
-/** Store a photo of an on-hand item. A fresh key each time, so caches never
- *  serve the old one. */
-export async function setProductImage(
+/** An on-hand product's `image_url` is its first upload. Printful's is its own. */
+function mainImage(env: Env, id: string) {
+  return env.DB.prepare(
+    "UPDATE store_product SET image_url = json_extract(images_json, '$[0].url') WHERE id = ? AND kind = 'stock'",
+  ).bind(id);
+}
+
+async function reread(env: Env, id: string): Promise<StoreProductRow> {
+  const row = await productById(env, id);
+  if (!row) throw new StoreError("Product not found.");
+  return row;
+}
+
+export async function addProductImage(
   env: Env,
   id: string,
   contentType: string,
   bytes: ArrayBuffer,
   apiOrigin: string,
 ): Promise<StoreProductRow> {
-  const row = await productById(env, id);
-  if (!row) throw new StoreError("Product not found.");
-  if (row.kind !== "stock") throw new StoreError("Printful supplies that item's pictures.");
+  const row = await reread(env, id);
   const ext = STORE_IMAGE_TYPES[contentType];
   if (!ext) throw new StoreError("Use a JPEG, PNG or WebP picture.");
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_STORE_IMAGE_BYTES) {
     throw new StoreError("That picture is empty or larger than 8 MB.");
   }
+  if (uploads(row).length >= MAX_IMAGES) throw new StoreError(`${MAX_IMAGES} pictures is the limit.`);
   const key = `${ulid()}.${ext}`;
   await env.STORE_MEDIA.put(key, bytes, { httpMetadata: { contentType } });
-  await env.DB.prepare("UPDATE store_product SET image_key = ?, image_url = ?, updated_at = ? WHERE id = ?")
-    .bind(key, `${apiOrigin}/store-media/${key}`, nowIso(), id)
-    .run();
-  if (row.image_key) await env.STORE_MEDIA.delete(row.image_key);
+  // Appended in SQL, so two uploads at once can't drop each other.
+  await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE store_product SET images_json = json_insert(images_json, '$[#]', json(?)), updated_at = ? WHERE id = ?",
+    ).bind(JSON.stringify({ id: key, url: `${apiOrigin}/store-media/${key}` }), nowIso(), id),
+    mainImage(env, id),
+  ]);
+  return reread(env, id);
+}
 
-  const updated = await productById(env, id);
-  if (!updated) throw new StoreError("Product not found.");
-  return updated;
+export async function removeProductImage(env: Env, id: string, imageId: string): Promise<StoreProductRow> {
+  const row = await reread(env, id);
+  if (!uploads(row).some((i) => i.id === imageId)) throw new StoreError("That picture is already gone.");
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE store_product SET images_json = (
+         SELECT json_group_array(json(value)) FROM json_each(store_product.images_json)
+          WHERE json_extract(value, '$.id') <> ?1), updated_at = ?2
+        WHERE id = ?3`,
+    ).bind(imageId, nowIso(), id),
+    mainImage(env, id),
+  ]);
+  await env.STORE_MEDIA.delete(imageId);
+  return reread(env, id);
+}
+
+/** Move one upload to the front. */
+export async function setMainImage(env: Env, id: string, imageId: string): Promise<StoreProductRow> {
+  const images = uploads(await reread(env, id));
+  const chosen = images.find((i) => i.id === imageId);
+  if (!chosen) throw new StoreError("That picture is gone.");
+  await env.DB.batch([
+    env.DB.prepare("UPDATE store_product SET images_json = ?, updated_at = ? WHERE id = ?").bind(
+      JSON.stringify([chosen, ...images.filter((i) => i.id !== imageId)]),
+      nowIso(),
+      id,
+    ),
+    mainImage(env, id),
+  ]);
+  return reread(env, id);
 }
 
 /** Re-read a product's variants from Printful, preserving ids and prices. */
@@ -502,39 +563,65 @@ export async function patchProduct(
     sets.push("published_at = ?");
     binds.push(body.published ? (row.published_at ?? nowIso()) : null);
   }
-  if (body.variantStock) {
-    if (row.kind !== "stock") throw new StoreError("Only on-hand items have a count.");
-    const known = new Set(storedVariants(row).map((v) => v.id));
-    const writes = Object.entries(body.variantStock).map(([variantId, quantity]) => {
-      if (!known.has(variantId)) throw new StoreError("Unknown variant in stock update.");
-      return env.DB.prepare(
-        "UPDATE store_stock SET quantity = ?, updated_at = ? WHERE variant_id = ? AND product_id = ?",
-      ).bind(coerceStock(quantity), nowIso(), variantId, id);
-    });
-    if (writes.length) await env.DB.batch(writes);
+  const options = body.variantLabels || body.addVariants?.length || body.removeVariants?.length;
+  if ((options || body.variantStock) && row.kind !== "stock") {
+    throw new StoreError("Printful decides that item's sizes and stock.");
   }
-  if (body.variantPrices) {
-    const variants = storedVariants(row);
+  const writes: D1PreparedStatement[] = [];
+  if (body.variantStock || body.variantPrices || options) {
+    let variants = storedVariants(row);
     const known = new Set(variants.map((v) => v.id));
-    for (const variantId of Object.keys(body.variantPrices)) {
-      if (!known.has(variantId)) throw new StoreError("Unknown variant in price update.");
+    const check = (variantId: string) => {
+      if (!known.has(variantId)) throw new StoreError("Unknown variant in update.");
+    };
+    for (const [variantId, quantity] of Object.entries(body.variantStock ?? {})) {
+      check(variantId);
+      writes.push(
+        env.DB.prepare(
+          "UPDATE store_stock SET quantity = ?, updated_at = ? WHERE variant_id = ? AND product_id = ?",
+        ).bind(coerceStock(quantity), nowIso(), variantId, id),
+      );
     }
-    const prices = body.variantPrices;
-    const priced = variants.map((v) => {
-      const next = prices[v.id];
-      return next === undefined ? v : { ...v, priceCents: clampPrice(next) };
+    const prices = body.variantPrices ?? {};
+    const labels = body.variantLabels ?? {};
+    for (const variantId of [...Object.keys(prices), ...Object.keys(labels)]) check(variantId);
+    variants = variants.map((v) => {
+      const price = prices[v.id];
+      const label = v.id in labels ? optionalText(labels[v.id], 80) : v.label;
+      if (!label) throw new StoreError("Every option needs a label.");
+      return { ...v, label, priceCents: price === undefined ? v.priceCents : clampPrice(price) };
     });
-    sets.push("variants_json = ?");
-    binds.push(JSON.stringify(priced));
+    for (const variantId of body.removeVariants ?? []) {
+      check(variantId);
+      variants = variants.filter((v) => v.id !== variantId);
+      writes.push(
+        env.DB.prepare("DELETE FROM store_stock WHERE variant_id = ? AND product_id = ?").bind(variantId, id),
+      );
+    }
+    for (const added of body.addVariants ?? []) {
+      const variant = newVariant(added);
+      variants.push(variant);
+      writes.push(
+        env.DB.prepare(
+          "INSERT INTO store_stock (variant_id, product_id, quantity, updated_at) VALUES (?,?,?,?)",
+        ).bind(variant.id, id, coerceStock(added.stock), nowIso()),
+      );
+    }
+    if (variants.length === 0 || variants.length > 60) throw new StoreError("Keep between 1 and 60 options.");
+    if (body.variantPrices || options) {
+      sets.push("variants_json = ?");
+      binds.push(JSON.stringify(variants));
+    }
   }
 
-  if (sets.length === 0 && !body.variantStock) return row;
+  if (sets.length === 0 && writes.length === 0) return row;
   sets.push("updated_at = ?");
   binds.push(nowIso(), id);
 
-  await env.DB.prepare(`UPDATE store_product SET ${sets.join(", ")} WHERE id = ?`)
-    .bind(...binds)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE store_product SET ${sets.join(", ")} WHERE id = ?`).bind(...binds),
+    ...writes,
+  ]);
 
   const updated = await productById(env, id);
   if (!updated) throw new StoreError("Product not found.");

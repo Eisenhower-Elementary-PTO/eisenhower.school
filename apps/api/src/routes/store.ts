@@ -16,7 +16,9 @@ import {
   StoreError,
   createStockProduct,
   importProduct,
-  setProductImage,
+  addProductImage,
+  removeProductImage,
+  setMainImage,
   listProducts,
   patchProduct,
   productById,
@@ -126,15 +128,24 @@ store.post("/stock-products", async (c) => {
   }
 });
 
-/** PUT /store/products/:id/image — the picture's bytes as the body. */
-store.put("/products/:id/image", async (c) => {
+/** GET /store/products/:id — one product, for its edit page. */
+store.get("/products/:id", async (c) => {
+  const auth = requireAuth(c);
+  if (!auth.isSystemAdmin) return c.json({ error: "forbidden" }, 403);
+  const row = await productById(c.env, c.req.param("id"));
+  if (!row) return c.json({ error: "not_found" }, 404);
+  return c.json({ product: productDto(row) });
+});
+
+/** POST /store/products/:id/images — add a picture; its bytes are the body. */
+store.post("/products/:id/images", async (c) => {
   const auth = requireAuth(c);
   if (!auth.isSystemAdmin) return c.json({ error: "forbidden" }, 403);
   if (Number(c.req.header("content-length") ?? 0) > MAX_STORE_IMAGE_BYTES) {
     return c.json(bad("That picture is larger than 8 MB."), 413);
   }
   try {
-    const row = await setProductImage(
+    const row = await addProductImage(
       c.env,
       c.req.param("id"),
       c.req.header("content-type") ?? "",
@@ -145,7 +156,45 @@ store.put("/products/:id/image", async (c) => {
       action: "store.product.updated",
       entityKind: "store_product",
       entityId: row.id,
-      detail: { op: "image" },
+      detail: { op: "image_added" },
+    });
+    return c.json({ product: productDto(row) });
+  } catch (err) {
+    if (err instanceof StoreError) return c.json(bad(err.message), 400);
+    throw err;
+  }
+});
+
+/** DELETE /store/products/:id/images/:imageId */
+store.delete("/products/:id/images/:imageId", async (c) => {
+  const auth = requireAuth(c);
+  if (!auth.isSystemAdmin) return c.json({ error: "forbidden" }, 403);
+  try {
+    const row = await removeProductImage(c.env, c.req.param("id"), c.req.param("imageId"));
+    c.var.audit.push({
+      action: "store.product.updated",
+      entityKind: "store_product",
+      entityId: row.id,
+      detail: { op: "image_removed" },
+    });
+    return c.json({ product: productDto(row) });
+  } catch (err) {
+    if (err instanceof StoreError) return c.json(bad(err.message), 400);
+    throw err;
+  }
+});
+
+/** POST /store/products/:id/images/:imageId/main — show this one first. */
+store.post("/products/:id/images/:imageId/main", async (c) => {
+  const auth = requireAuth(c);
+  if (!auth.isSystemAdmin) return c.json({ error: "forbidden" }, 403);
+  try {
+    const row = await setMainImage(c.env, c.req.param("id"), c.req.param("imageId"));
+    c.var.audit.push({
+      action: "store.product.updated",
+      entityKind: "store_product",
+      entityId: row.id,
+      detail: { op: "image_main" },
     });
     return c.json({ product: productDto(row) });
   } catch (err) {

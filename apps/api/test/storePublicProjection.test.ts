@@ -31,7 +31,7 @@ import type { StoreOrderRow } from "../src/lib/storeOrder.js";
 /** Every key an anonymous shopper may see. Changing these lists is a deliberate
  *  act — if a test failure sent you here, confirm the new field is genuinely
  *  safe for a logged-out stranger before adding it. */
-const PRODUCT_KEYS = ["delivery", "slug", "title", "blurb", "imageUrl", "variants", "fromPriceCents"].sort();
+const PRODUCT_KEYS = ["delivery", "images", "slug", "title", "blurb", "imageUrl", "variants", "fromPriceCents"].sort();
 const VARIANT_KEYS = ["id", "label", "imageUrl", "inStock", "priceCents"].sort();
 const ORDER_KEYS = [
   "status",
@@ -98,7 +98,7 @@ function productRow(overrides: Partial<StoreProductRow> = {}): StoreProductRow {
     updated_at: "2026-09-01T00:00:00.000Z",
     kind: "printful",
     stock_json: null,
-    image_key: null,
+    images_json: "[]",
     ...overrides,
   };
 }
@@ -294,5 +294,19 @@ describe("on-hand items", () => {
     expect(product.delivery).toBe("handout");
     expect(product.variants.map((v) => v.inStock)).toEqual([true, false, true]);
     expect(JSON.stringify(product)).not.toContain("stock\":7");
+  });
+});
+
+describe("pictures", () => {
+  const uploaded = JSON.stringify([{ id: "a.jpg", url: "https://x/a.jpg" }]);
+
+  it("puts Printful's picture ahead of the uploaded extras", () => {
+    const row = productRow({ images_json: uploaded });
+    expect(publicProductOf(row).images).toEqual([row.image_url, "https://x/a.jpg"]);
+  });
+
+  it("shows an on-hand item's uploads once each", () => {
+    const row = productRow({ kind: "stock", image_url: "https://x/a.jpg", images_json: uploaded });
+    expect(publicProductOf(row).images).toEqual(["https://x/a.jpg"]);
   });
 });

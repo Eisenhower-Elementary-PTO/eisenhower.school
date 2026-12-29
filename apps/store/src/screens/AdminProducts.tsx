@@ -15,6 +15,8 @@
 // English-only by convention, like the calendar's and newsletter's admin screens.
 
 import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Icon } from "../components/Icon.js";
 import { AppShell, BottomNav } from "../components/AppShell.js";
 import { DesktopShell } from "../components/DesktopShell.js";
 import { Btn, Tag } from "../components/atoms.js";
@@ -24,174 +26,32 @@ import { useIsDesktop } from "../lib/useIsDesktop.js";
 import { api, errorMessage, money } from "../lib/api.js";
 import type { StorePrintfulCatalogItemDTO, StoreProductDTO } from "@sd/shared";
 
-function ProductCard({
-  product,
-  onChange,
-  onError,
-}: {
-  product: StoreProductDTO;
-  onChange: (next: StoreProductDTO) => void;
-  onError: (message: string) => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [title, setTitle] = useState(product.titleOverride ?? "");
-  const [blurb, setBlurb] = useState(product.blurb ?? "");
-  const onHand = product.delivery === "handout";
-  // Blank means "not counted". Only edited counts are sent, so saving a price
-  // can't put back stock that sold while this screen was open.
-  const [stock, setStock] = useState<Record<string, string>>({});
-  // Prices are edited as dollar strings and converted once, on save. Keeping
-  // cents in the input would make "24.5" mean 24 cents to a distracted admin.
-  const [prices, setPrices] = useState<Record<string, string>>(() =>
-    Object.fromEntries(product.variants.map((v) => [v.id, (v.priceCents / 100).toFixed(2)])),
-  );
-
-  const run = async (fn: () => Promise<{ product: StoreProductDTO }>) => {
-    setBusy(true);
-    try {
-      onChange((await fn()).product);
-      setStock({});
-    } catch (err) {
-      onError(errorMessage(err, "That didn't save."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const save = () =>
-    run(() =>
-      api.patchProduct(product.id, {
-        titleOverride: title.trim() || null,
-        blurb: blurb.trim() || null,
-        ...(Object.keys(stock).length
-          ? {
-              variantStock: Object.fromEntries(
-                Object.entries(stock).map(([id, v]) => [id, v.trim() === "" ? null : Number(v)]),
-              ),
-            }
-          : {}),
-        variantPrices: Object.fromEntries(
-          Object.entries(prices)
-            .map(([id, value]) => [id, Math.round(Number(value) * 100)] as const)
-            .filter(([, cents]) => Number.isFinite(cents) && cents >= 0),
-        ),
-      }),
-    );
-
+function ProductRow({ product }: { product: StoreProductDTO }) {
+  const image = product.imageUrl ?? product.images[0]?.url;
+  const counted = product.variants.filter((v) => v.stock !== null);
+  const facts = [
+    product.delivery === "handout" ? "On hand" : "Printful",
+    product.variants.length > 0 && `from ${money(Math.min(...product.variants.map((v) => v.priceCents)))}`,
+    counted.length > 0 && `${counted.reduce((n, v) => n + (v.stock ?? 0), 0)} in stock`,
+  ].filter(Boolean);
   return (
-    <div className="sd-card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-      <div className="sd-row" style={{ gap: 12, alignItems: "flex-start" }}>
-        {product.imageUrl && (
-          <img
-            src={product.imageUrl}
-            alt=""
-            width={56}
-            height={56}
-            style={{ borderRadius: "var(--r-sm)", objectFit: "cover", flex: "0 0 auto" }}
-          />
-        )}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700 }}>{product.title}</div>
-          <div className="sd-meta">/p/{product.slug}</div>
-        </div>
-        {product.published ? <Tag tone="blue">Published</Tag> : <Tag tone="line">Draft</Tag>}
-      </div>
-
-      <label className="sd-label" htmlFor={`title-${product.id}`}>
-        Title — leave blank to use {onHand ? "the original" : "Printful's"} ({product.printfulTitle})
-      </label>
-      <input
-        id={`title-${product.id}`}
-        className="sd-input"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-
-      <label className="sd-label" htmlFor={`blurb-${product.id}`}>Description</label>
-      <textarea
-        id={`blurb-${product.id}`}
-        className="sd-input"
-        rows={5}
-        value={blurb}
-        onChange={(e) => setBlurb(e.target.value)}
-      />
-
-      {onHand && (
-        <>
-          <label className="sd-label" htmlFor={`image-${product.id}`}>Picture</label>
-          <input
-            id={`image-${product.id}`}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void run(() => api.uploadProductImage(product.id, file));
-              e.target.value = "";
-            }}
-          />
-        </>
+    <Link
+      to={`/admin/products/${product.id}`}
+      className="sd-crow"
+      style={{ alignItems: "center", padding: "12px 10px", color: "inherit", textDecoration: "none" }}
+    >
+      {image ? (
+        <img src={image} alt="" width={48} height={48} style={{ borderRadius: "var(--r-sm)", objectFit: "cover", flex: "0 0 auto" }} />
+      ) : (
+        <div style={{ width: 48, height: 48, borderRadius: "var(--r-sm)", background: "var(--bg)", flex: "0 0 auto" }} />
       )}
-
-      <div className="sd-label">Price per size{onHand ? " · number on hand (blank = not counted)" : ""}</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        {product.variants.map((variant) => (
-          <div key={variant.id} className="sd-row" style={{ gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              {variant.label}
-              {!variant.inStock && <span className="sd-meta"> · out of stock</span>}
-            </span>
-            <input
-              className="sd-input"
-              type="number"
-              min={0}
-              step="0.01"
-              aria-label={`Price for ${variant.label}`}
-              value={prices[variant.id] ?? ""}
-              onChange={(e) => setPrices((p) => ({ ...p, [variant.id]: e.target.value }))}
-              style={{ width: 96, padding: "4px 8px" }}
-            />
-            {onHand && (
-              <input
-                className="sd-input"
-                type="number"
-                min={0}
-                step={1}
-                aria-label={`Number on hand for ${variant.label}`}
-                value={stock[variant.id] ?? (variant.stock === null ? "" : String(variant.stock))}
-                onChange={(e) => setStock((x) => ({ ...x, [variant.id]: e.target.value }))}
-                style={{ width: 80, padding: "4px 8px" }}
-              />
-            )}
-          </div>
-        ))}
-        {product.variants.length === 0 && (
-          <p className="sd-meta">No variants cached yet — sync this product from Printful.</p>
-        )}
+      <div className="sd-cmain">
+        <div style={{ fontWeight: 700 }}>{product.title}</div>
+        <div className="sd-meta">{facts.join(" · ")}</div>
       </div>
-
-      <div className="sd-row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <Btn kind="primary" sm disabled={busy} onClick={() => void save()}>Save</Btn>
-        <Btn
-          kind="secondary"
-          sm
-          disabled={busy}
-          onClick={() => void run(() => api.patchProduct(product.id, { published: !product.published }))}
-        >
-          {product.published ? "Unpublish" : "Publish"}
-        </Btn>
-        {!onHand && (
-          <Btn kind="ghost" sm disabled={busy} onClick={() => void run(() => api.syncProduct(product.id))}>
-            Sync from Printful
-          </Btn>
-        )}
-        <div style={{ flex: 1 }} />
-        <span className="sd-meta">
-          {product.variants.length > 0 &&
-            `from ${money(Math.min(...product.variants.map((v) => v.priceCents)))}`}
-        </span>
-      </div>
-    </div>
+      {product.published ? <Tag tone="blue">Published</Tag> : <Tag tone="line">Draft</Tag>}
+      <Icon name="chevright" size={16} />
+    </Link>
   );
 }
 
@@ -263,6 +123,7 @@ function Body() {
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     api.adminProducts().then((res) => setProducts(res.products)).catch(() => setError("Couldn't load products."));
@@ -309,12 +170,7 @@ function Body() {
       </div>
 
       {adding && (
-        <NewStockForm
-          onCreated={(product) => {
-            setProducts((list) => [...(list ?? []), product]);
-            setAdding(false);
-          }}
-        />
+        <NewStockForm onCreated={(product) => navigate(`/admin/products/${product.id}`)} />
       )}
 
       {catalogError && <p className="sd-lead" style={{ color: "var(--warn)", fontSize: 13.5 }}>{catalogError}</p>}
@@ -350,14 +206,13 @@ function Body() {
 
       {!products && <div className="sd-boot"><div className="sd-spinner" /></div>}
       {products?.length === 0 && <p className="sd-lead">Nothing imported yet.</p>}
-      {products?.map((product) => (
-        <ProductCard
-          key={product.id}
-          product={product}
-          onChange={(next) => setProducts((list) => (list ?? []).map((p) => (p.id === next.id ? next : p)))}
-          onError={setError}
-        />
-      ))}
+      {products && products.length > 0 && (
+        <div className="sd-card" style={{ padding: 4 }}>
+          {products.map((product) => (
+            <ProductRow key={product.id} product={product} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

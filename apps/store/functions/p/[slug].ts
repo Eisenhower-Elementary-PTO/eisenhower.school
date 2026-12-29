@@ -22,6 +22,20 @@ import { STORE_CSS } from "../_lib/styles.js";
 
 const SCHOOL = "Eisenhower PTO";
 
+/** Swipeable, with thumbnails as plain anchors: this page ships no script. */
+function gallery(product: PublicStoreProductDTO): string {
+  const alt = escapeHtml(product.title);
+  const images = product.images.map((url) => escapeHtml(url));
+  const slides = images
+    .map((url, i) => `<img id="photo-${i + 1}" src="${url}" alt="${alt}" width="700" height="700" />`)
+    .join("");
+  if (images.length < 2) return slides;
+  const thumbs = images
+    .map((url, i) => `<a href="#photo-${i + 1}"><img src="${url}" alt="${alt} ${i + 1}" width="64" height="64" /></a>`)
+    .join("");
+  return `<div class="st-gallery">${slides}</div><div class="st-thumbs">${thumbs}</div>`;
+}
+
 export const onRequestGet: PagesFunction<PagesEnv> = async ({ request, env, params }) => {
   const url = new URL(request.url);
   const { locale, explicit } = resolveLocale(url, request);
@@ -86,7 +100,7 @@ ${options}
 ${header(t, SCHOOL, locale)}
       <div class="st-detail">
         <div>
-          ${product.imageUrl ? `<img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.title)}" width="700" height="700" />` : ""}
+          ${gallery(product)}
         </div>
         <div>
           <h1 class="st-h1">${escapeHtml(product.title)}</h1>

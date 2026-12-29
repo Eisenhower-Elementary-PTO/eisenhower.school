@@ -151,12 +151,17 @@ export const api = {
     request<{ product: StoreProductDTO }>(`/store/products/${id}/sync`, { method: "POST" }),
   createStockProduct: (body: StoreStockProductBody) =>
     request<{ product: StoreProductDTO }>("/store/stock-products", post(body)),
-  uploadProductImage: (id: string, file: File) =>
-    request<{ product: StoreProductDTO }>(`/store/products/${id}/image`, {
-      method: "PUT",
+  adminProduct: (id: string) => request<{ product: StoreProductDTO }>(`/store/products/${id}`),
+  addProductImage: (id: string, file: File) =>
+    request<{ product: StoreProductDTO }>(`/store/products/${id}/images`, {
+      method: "POST",
       body: file,
       headers: { "Content-Type": file.type },
     }),
+  removeProductImage: (id: string, imageId: string) =>
+    request<{ product: StoreProductDTO }>(`/store/products/${id}/images/${imageId}`, { method: "DELETE" }),
+  setMainImage: (id: string, imageId: string) =>
+    request<{ product: StoreProductDTO }>(`/store/products/${id}/images/${imageId}/main`, { method: "POST" }),
   markHandedOut: (id: string) =>
     request<{ order: StoreOrderDTO | null }>(`/store/orders/${id}/handed-out`, { method: "POST" }),
   adminOrders: (status?: string) =>

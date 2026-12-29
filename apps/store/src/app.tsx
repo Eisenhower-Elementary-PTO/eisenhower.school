@@ -5,6 +5,7 @@ import { SignIn, CheckEmail } from "./screens/Onboarding.js";
 import { Cart } from "./screens/Cart.js";
 import { MyOrders } from "./screens/MyOrders.js";
 import { AdminProducts } from "./screens/AdminProducts.js";
+import { AdminProduct } from "./screens/AdminProduct.js";
 import { AdminOrders } from "./screens/AdminOrders.js";
 
 /** Shown while the session resolves. Renders the `.sd` token scope directly
@@ -104,6 +105,7 @@ export function App() {
       <Route path="/orders" element={<RequireAuth><MyOrders /></RequireAuth>} />
 
       <Route path="/admin" element={<RequireAdmin><AdminProducts /></RequireAdmin>} />
+      <Route path="/admin/products/:id" element={<RequireAdmin><AdminProduct /></RequireAdmin>} />
       <Route path="/admin/orders" element={<RequireAdmin><AdminOrders /></RequireAdmin>} />
 
       {/* The production entry point — see Home. */}

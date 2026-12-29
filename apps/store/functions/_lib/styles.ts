@@ -96,6 +96,10 @@ a { color: var(--blue-700); }
 .st-detail { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) { .st-detail { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; } }
 .st-detail img { border-radius: var(--r-card); border: 1px solid var(--line); }
+.st-gallery { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; }
+.st-gallery img { flex: 0 0 100%; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; scroll-snap-align: start; }
+.st-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.st-thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: var(--r-ctrl); }
 .st-price { font-size: 22px; font-weight: 800; margin: 4px 0 16px; }
 .st-desc { color: var(--ink-2); font-size: 15px; line-height: 1.55; white-space: pre-wrap; }
 .st-label { font-size: 11.5px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--ink-3); display: block; margin-bottom: 6px; }
