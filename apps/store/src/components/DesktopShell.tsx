@@ -1,3 +1,4 @@
+import { useCanSell } from "../lib/useCanSell.js";
 // Desktop layout: 244px sidebar nav + sticky header. Same structure as the
 // calendar's, which is itself the directory's minus the member search box.
 // Wraps the bundle's screens only — the storefront is server-rendered and has
@@ -17,7 +18,7 @@ function Sidebar({ active }: { active: NavKey }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { me } = useSession();
-  const items = navItems(t, !!me?.user.isSystemAdmin);
+  const items = navItems(t, !!me?.user.isSystemAdmin, useCanSell() === true);
 
   return (
     <aside className="sd-desknav">

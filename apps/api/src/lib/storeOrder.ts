@@ -97,6 +97,8 @@ export interface StoreOrderRow {
   student_name: string | null;
   student_teacher: string | null;
   handed_out_at: string | null;
+  channel: "online" | "pos";
+  payment_method: "cash" | "check" | null;
 }
 
 const SELECT_ORDER = `SELECT id, user_id, email, status, status_token_hash, stripe_session_id,
@@ -105,7 +107,7 @@ const SELECT_ORDER = `SELECT id, user_id, email, status, status_token_hash, stri
          printful_order_id, submit_attempts, last_submit_error, fulfillment_status,
          tracking_number, tracking_url, carrier, paid_at, submitted_at, shipped_at,
          created_at, updated_at, needs_printful, has_handout, student_name,
-         student_teacher, handed_out_at
+         student_teacher, handed_out_at, channel, payment_method
     FROM store_order`;
 
 function lines(row: StoreOrderRow): StoreLineDTO[] {
@@ -280,8 +282,9 @@ export function orderDto(row: StoreOrderRow): StoreOrderDTO {
     id: row.id,
     status: row.status,
     userId: row.user_id,
-    testMode: !isLivePayment(row),
-    student: row.has_handout
+    testMode: row.channel !== "pos" && !isLivePayment(row),
+    paymentMethod: row.payment_method,
+    student: row.has_handout && row.student_name
       ? { name: row.student_name ?? "", teacher: row.student_teacher ?? "" }
       : null,
     awaitingHandout:
@@ -785,12 +788,15 @@ function receiptLines(row: StoreOrderRow): { html: string; text: string } {
 /** Sent once, from the Stripe webhook, only when the guarded UPDATE actually
  *  claimed the row — so a redelivered event does not re-send it. */
 export async function sendOrderConfirmation(env: Env, row: StoreOrderRow): Promise<void> {
-  const url = await orderStatusUrl(env, row.id);
+  // An in-person buyer already has the goods; there is nothing to follow.
+  const url = row.channel === "pos" ? null : await orderStatusUrl(env, row.id);
   const { html, text } = receiptLines(row);
   const total = money(row.total_cents, row.currency);
   const school = env.SCHOOL_NAME;
 
-  const note = !row.has_handout
+  const note = row.channel === "pos"
+    ? "Paid in person. Thank you!"
+    : !row.has_handout
     ? "It's printed to order, so give it a few days before it ships."
     : row.needs_printful
       ? "Printed items ship in a few days. Everything else goes home from school."

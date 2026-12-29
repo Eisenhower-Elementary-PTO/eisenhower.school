@@ -796,6 +796,13 @@ Worker, sharing one session:
    handed out. The student's name and teacher are typed at checkout, admin-only,
    and reach no vendor, email, Slack line or token page. Their pictures are in
    `STORE_MEDIA`, a public bucket of its own.
+   **In-person sales** (`routes/storePos.ts`, `lib/storePos.ts`, migration
+   0053) are cash or check, on-hand items only, born `shipped` and handed out.
+   Sellers are system admins plus the `store_seller_group_id` roster
+   (`rosterAdmits`, invariant 31), which opens nothing else in the store.
+   Prices are still read from `store_product`; `client_key` makes a double tap
+   one sale; a void returns stock through the reservations. Audited as
+   `store.sale.*`, not Slack-curated.
    **The storefront is indexed surface #2**: robots.txt, sitemap, `hreflang`
    honoured server-side (`functions/_lib/locale.ts`), nothing member-private.
    `publicProductOf` / `orderStatusOf` are the seams; both Printful ids stay

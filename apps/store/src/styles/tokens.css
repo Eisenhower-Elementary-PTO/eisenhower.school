@@ -432,6 +432,15 @@ body {
   box-shadow: 0 0 0 3px var(--blue-tint);
 }
 
+button.sd-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
 textarea.sd-input {
   height: auto;
   padding: 12px 14px;

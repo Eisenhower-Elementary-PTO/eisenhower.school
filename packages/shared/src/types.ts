@@ -1832,6 +1832,25 @@ export interface PublicStoreOrderDTO {
   shippedAt: string | null;
 }
 
+export type StorePaymentMethod = "cash" | "check";
+
+export interface StorePosProductDTO {
+  id: string;
+  title: string;
+  imageUrl: string | null;
+  variants: { id: string; label: string; priceCents: number; stock: number | null }[];
+}
+
+export interface StorePosSaleBody {
+  items: StoreCartItemInput[];
+  method: StorePaymentMethod;
+  /** For a receipt. */
+  email?: string;
+  expectedTotalCents: number;
+  /** Fresh per sale; a repeat returns the first one. */
+  clientKey: string;
+}
+
 /** Admin order list/detail. Hand-written too, for the same reason: the row
  *  carries `status_token_hash`, and a spread would hand an admin screen a live
  *  capability onto a buyer's order page. */
@@ -1840,6 +1859,8 @@ export interface StoreOrderDTO {
   status: StoreOrderStatus;
   /** Paid with a Stripe test card: Printful holds it as an unbilled draft. */
   testMode: boolean;
+  /** Null for an online order. */
+  paymentMethod: StorePaymentMethod | null;
   /** Set when the order holds on-hand items. */
   student: StoreStudent | null;
   awaitingHandout: boolean;
@@ -2581,6 +2602,9 @@ export type AuditAction =
    *  the order failed, and an admin acting on that is the expected next step
    *  rather than news. */
   | "store.order.retried"
+  | "store.sale.recorded"
+  | "store.sale.voided"
+  | "store.sellers.configured"
   /** The PTO's planning boards (migration 0024). One family, and NONE of it is
    *  Slack-curated — `FORMATTERS` in lib/slackNotify.ts is a
    *  `Partial<Record<AuditAction, …>>`, so an action with no entry already sends

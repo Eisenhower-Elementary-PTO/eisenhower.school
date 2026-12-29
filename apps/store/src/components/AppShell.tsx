@@ -1,3 +1,4 @@
+import { useCanSell } from "../lib/useCanSell.js";
 // The app frame: .sd scope + centered column, optional banners + bottom nav.
 // Mirrors the sibling apps' shells so all four sites read as one system; the nav
 // item list is this app's own.
@@ -74,7 +75,7 @@ export function AppShell({
   );
 }
 
-export type NavKey = "store" | "cart" | "admin";
+export type NavKey = "store" | "cart" | "admin" | "sell";
 
 /** This app's OWN screens. The sibling apps used to be here as absolute URLs;
  *  they are now in the platform switcher (AppSwitcher.tsx). One list, read by
@@ -85,12 +86,14 @@ export type NavKey = "store" | "cart" | "admin";
  *  `isFullNavigation` below therefore treats it as a real navigation — routing
  *  to it instead would fall through to the catch-all and bounce the shopper to
  *  the cart. */
-export function navItems(t: ReturnType<typeof useI18n>["t"], isSystemAdmin: boolean) {
+export function navItems(t: ReturnType<typeof useI18n>["t"], isSystemAdmin: boolean, canSell = false) {
   const items: [IconName, NavKey, string, string][] = [
     ["home", "store", t("navStore"), "/"],
     ["plus", "cart", t("storeCart"), "/cart"],
   ];
   if (isSystemAdmin) items.push(["shield", "admin", t("navAdmin"), "/admin"]);
+  // An admin reaches it from the admin tabs.
+  else if (canSell) items.push(["check", "sell", t("storeSell"), "/sell"]);
   return items;
 }
 
@@ -105,7 +108,7 @@ export function BottomNav({ active }: { active: NavKey }) {
   const navigate = useNavigate();
   const chrome = useChrome();
   const { me } = useSession();
-  const items = navItems(t, !!me?.user.isSystemAdmin);
+  const items = navItems(t, !!me?.user.isSystemAdmin, useCanSell() === true);
 
   return (
     <nav className="sd-bottomnav">

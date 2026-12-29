@@ -156,6 +156,8 @@ function orderRow(overrides: Partial<StoreOrderRow> = {}): StoreOrderRow {
     student_name: "Milo Ruiz",
     student_teacher: "Ms. Ortiz",
     handed_out_at: null,
+    channel: "online",
+    payment_method: null,
     ...overrides,
   };
 }

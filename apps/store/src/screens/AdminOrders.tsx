@@ -15,10 +15,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AppShell, BottomNav } from "../components/AppShell.js";
+import { AdminTabs } from "../components/AdminTabs.js";
 import { DesktopShell } from "../components/DesktopShell.js";
 import { Btn, Tag } from "../components/atoms.js";
 import { ScreenHeader } from "../components/parts.js";
-import { SiteFooter } from "../components/SiteFooter.js";
 import { useIsDesktop } from "../lib/useIsDesktop.js";
 import { api, errorMessage, money } from "../lib/api.js";
 import type { StoreOrderDTO } from "@sd/shared";
@@ -67,12 +67,14 @@ function Row({ order, onChange }: { order: StoreOrderDTO; onChange: (next: Store
     <div className="sd-card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
       <div className="sd-row" style={{ justifyContent: "space-between", gap: 8 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700 }}>{order.shippingAddress.name}</div>
+          <div style={{ fontWeight: 700 }}>{order.shippingAddress.name || "In-person sale"}</div>
           <div className="sd-meta">
-            {order.email} · {(order.paidAt ?? order.createdAt).slice(0, 16).replace("T", " ")}
+            {order.email && `${order.email} · `}
+            {(order.paidAt ?? order.createdAt).slice(0, 16).replace("T", " ")}
           </div>
         </div>
         {order.testMode && <Tag>test</Tag>}
+        {order.paymentMethod && <Tag tone="line">in person · {order.paymentMethod}</Tag>}
         <Tag tone={tone(order.status)}>{order.status.replace(/_/g, " ")}</Tag>
       </div>
 
@@ -147,7 +149,7 @@ function Row({ order, onChange }: { order: StoreOrderDTO; onChange: (next: Store
 }
 
 function Body() {
-  const [filter, setFilter] = useState<Filter>("needs help");
+  const [filter, setFilter] = useState<Filter>("all");
   const [orders, setOrders] = useState<StoreOrderDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -215,8 +217,8 @@ export function AdminOrders() {
   if (desktop) {
     return (
       <DesktopShell active="admin" title="Orders">
+        <AdminTabs />
         <Body />
-        <SiteFooter />
       </DesktopShell>
     );
   }
@@ -224,6 +226,7 @@ export function AdminOrders() {
     <AppShell bottomNav={<BottomNav active="admin" />}>
       <ScreenHeader title="Orders" />
       <div className="sd-scroll">
+        <AdminTabs />
         <Body />
       </div>
     </AppShell>

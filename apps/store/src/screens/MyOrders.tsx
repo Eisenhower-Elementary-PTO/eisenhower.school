@@ -11,7 +11,6 @@ import { AppShell, BottomNav } from "../components/AppShell.js";
 import { DesktopShell } from "../components/DesktopShell.js";
 import { Tag } from "../components/atoms.js";
 import { ScreenHeader } from "../components/parts.js";
-import { SiteFooter } from "../components/SiteFooter.js";
 import { useI18n } from "../i18n/index.js";
 import { useIsDesktop } from "../lib/useIsDesktop.js";
 import { api, money } from "../lib/api.js";
@@ -107,7 +106,6 @@ export function MyOrders() {
     return (
       <DesktopShell active="store" title={t("storeOrderTitle")}>
         <Body />
-        <SiteFooter />
       </DesktopShell>
     );
   }

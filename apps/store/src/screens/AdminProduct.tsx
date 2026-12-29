@@ -8,10 +8,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AppShell, BottomNav } from "../components/AppShell.js";
+import { AdminTabs } from "../components/AdminTabs.js";
 import { DesktopShell } from "../components/DesktopShell.js";
 import { Btn, Tag } from "../components/atoms.js";
 import { ScreenHeader } from "../components/parts.js";
-import { SiteFooter } from "../components/SiteFooter.js";
 import { useIsDesktop } from "../lib/useIsDesktop.js";
 import { api, errorMessage } from "../lib/api.js";
 import type { StoreProductDTO } from "@sd/shared";
@@ -44,7 +44,6 @@ function Editor({ initial }: { initial: StoreProductDTO }) {
   const onHand = product.delivery === "handout";
   const [name, setName] = useState((onHand ? initial.title : initial.titleOverride) ?? "");
   const [blurb, setBlurb] = useState(initial.blurb ?? "");
-  const [sortOrder, setSortOrder] = useState(String(initial.sortOrder));
   const [options, setOptions] = useState(() => optionsOf(initial));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +79,6 @@ function Editor({ initial }: { initial: StoreProductDTO }) {
       api.patchProduct(product.id, {
         titleOverride: name.trim() && name.trim() !== product.printfulTitle ? name.trim() : null,
         blurb: blurb.trim() || null,
-        sortOrder: Number(sortOrder) || 0,
         variantPrices: Object.fromEntries(existing.map((o) => [o.key, cents(o.price)])),
         ...(onHand
           ? {
@@ -178,13 +176,21 @@ function Editor({ initial }: { initial: StoreProductDTO }) {
         <input id="name" className="sd-input" value={name} onChange={(e) => setName(e.target.value)} />
         <label className="sd-label" htmlFor="blurb">Description</label>
         <textarea id="blurb" className="sd-input" rows={7} value={blurb} onChange={(e) => setBlurb(e.target.value)} />
-        <label className="sd-label" htmlFor="sort">Position in the store (lower shows first)</label>
-        <input id="sort" className="sd-input" type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
         <div className="sd-meta">Web address: /p/{product.slug}</div>
       </div>
 
       <div className="sd-card" style={card}>
-        <div className="sd-label">{onHand ? "Options · price · number on hand (blank = not counted)" : "Price per size"}</div>
+        <div className="sd-label">{onHand ? "Sizes and stock · leave “On hand” blank if not counted" : "Price per size"}</div>
+        <div className="sd-row sd-meta" style={{ gap: 8 }}>
+          <span style={{ flex: 1 }}>{onHand ? "Option" : "Size"}</span>
+          <span style={{ width: 92 }}>Price ($)</span>
+          {onHand && (
+            <>
+              <span style={{ width: 76 }}>On hand</span>
+              <span style={{ width: 24 }} />
+            </>
+          )}
+        </div>
         {options.map((o) => (
           <div key={o.key} className="sd-row" style={{ gap: 8 }}>
             {onHand ? (
@@ -196,7 +202,7 @@ function Editor({ initial }: { initial: StoreProductDTO }) {
             {onHand && (
               <>
                 <input className="sd-input" type="number" min={0} step={1} aria-label={`Number on hand for ${o.label}`} value={o.stock} onChange={(e) => edit(o.key, { stock: e.target.value })} style={{ ...narrow, width: 76 }} />
-                <button type="button" className="sd-link" aria-label={`Remove ${o.label}`} onClick={() => setOptions((list) => list.filter((x) => x.key !== o.key))}>
+                <button type="button" className="sd-link" aria-label={`Remove ${o.label}`} style={{ width: 24 }} onClick={() => setOptions((list) => list.filter((x) => x.key !== o.key))}>
                   ✕
                 </button>
               </>
@@ -214,6 +220,7 @@ function Editor({ initial }: { initial: StoreProductDTO }) {
         )}
       </div>
 
+      <div style={{ position: "sticky", bottom: 0, background: "var(--bg)", padding: "10px 0" }}>
       {error && <p className="sd-lead" style={{ color: "var(--warn)", fontSize: 13.5 }}>{error}</p>}
       <div className="sd-row" style={{ gap: 10 }}>
         <Btn kind="primary" disabled={busy} onClick={() => void save()}>Save changes</Btn>
@@ -229,6 +236,7 @@ function Editor({ initial }: { initial: StoreProductDTO }) {
             Sync from Printful
           </Btn>
         )}
+      </div>
       </div>
     </div>
   );
@@ -256,8 +264,8 @@ export function AdminProduct() {
   if (desktop) {
     return (
       <DesktopShell active="admin" title="Edit product">
+        <AdminTabs />
         <Body />
-        <SiteFooter />
       </DesktopShell>
     );
   }
@@ -265,6 +273,7 @@ export function AdminProduct() {
     <AppShell bottomNav={<BottomNav active="admin" />}>
       <ScreenHeader title="Edit product" />
       <div className="sd-scroll">
+        <AdminTabs />
         <Body />
       </div>
     </AppShell>

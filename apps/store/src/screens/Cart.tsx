@@ -23,7 +23,6 @@ import { DesktopShell } from "../components/DesktopShell.js";
 import { Btn } from "../components/atoms.js";
 import { Icon } from "../components/Icon.js";
 import { ScreenHeader } from "../components/parts.js";
-import { SiteFooter } from "../components/SiteFooter.js";
 import { useI18n } from "../i18n/index.js";
 import { useIsDesktop } from "../lib/useIsDesktop.js";
 import { api, errorCode, errorMessage, money } from "../lib/api.js";
@@ -440,7 +439,6 @@ export function Cart() {
     return (
       <DesktopShell active="cart" title={t("storeCart")}>
         <CartBody />
-        <SiteFooter />
       </DesktopShell>
     );
   }

@@ -648,13 +648,18 @@ export interface PricedCart {
  * in-stock variants, both checked here rather than trusted from whatever the
  * storefront happened to render.
  */
-export async function priceCart(env: Env, items: StoreCartItemInput[]): Promise<PricedCart> {
+export async function priceCart(
+  env: Env,
+  items: StoreCartItemInput[],
+  /** Only for in-person sales, which may sell what the web doesn't list yet. */
+  opts: { includeUnpublished?: boolean } = {},
+): Promise<PricedCart> {
   if (!Array.isArray(items) || items.length === 0) throw new StoreError("Your cart is empty.");
   if (items.length > MAX_CART_LINES) throw new StoreError("That's more items than one order can hold.");
 
   // Tens of products, so one read of the published set beats a query per line —
   // and variants live in JSON, which SQL can't index into anyway.
-  const rows = await listProducts(env, true);
+  const rows = await listProducts(env, !opts.includeUnpublished);
   const index = new Map<string, { row: StoreProductRow; variant: StoredVariant }>();
   for (const row of rows) {
     for (const variant of parseVariants(row)) index.set(variant.id, { row, variant });

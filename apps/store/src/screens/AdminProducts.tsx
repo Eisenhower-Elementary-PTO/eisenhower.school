@@ -18,15 +18,23 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon } from "../components/Icon.js";
 import { AppShell, BottomNav } from "../components/AppShell.js";
+import { AdminTabs } from "../components/AdminTabs.js";
 import { DesktopShell } from "../components/DesktopShell.js";
 import { Btn, Tag } from "../components/atoms.js";
 import { ScreenHeader } from "../components/parts.js";
-import { SiteFooter } from "../components/SiteFooter.js";
 import { useIsDesktop } from "../lib/useIsDesktop.js";
 import { api, errorMessage, money } from "../lib/api.js";
 import type { StorePrintfulCatalogItemDTO, StoreProductDTO } from "@sd/shared";
 
-function ProductRow({ product }: { product: StoreProductDTO }) {
+function ProductRow({
+  product,
+  onUp,
+  onDown,
+}: {
+  product: StoreProductDTO;
+  onUp?: () => void;
+  onDown?: () => void;
+}) {
   const image = product.imageUrl ?? product.images[0]?.url;
   const counted = product.variants.filter((v) => v.stock !== null);
   const facts = [
@@ -35,10 +43,15 @@ function ProductRow({ product }: { product: StoreProductDTO }) {
     counted.length > 0 && `${counted.reduce((n, v) => n + (v.stock ?? 0), 0)} in stock`,
   ].filter(Boolean);
   return (
+    <div className="sd-crow" style={{ alignItems: "center", padding: "12px 10px" }}>
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <button type="button" className="sd-link" aria-label={`Move ${product.title} up`} disabled={!onUp} onClick={onUp} style={{ opacity: onUp ? 1 : 0.25 }}>▲</button>
+      <button type="button" className="sd-link" aria-label={`Move ${product.title} down`} disabled={!onDown} onClick={onDown} style={{ opacity: onDown ? 1 : 0.25 }}>▼</button>
+    </div>
     <Link
       to={`/admin/products/${product.id}`}
-      className="sd-crow"
-      style={{ alignItems: "center", padding: "12px 10px", color: "inherit", textDecoration: "none" }}
+      className="sd-row"
+      style={{ flex: 1, minWidth: 0, gap: 11, color: "inherit", textDecoration: "none" }}
     >
       {image ? (
         <img src={image} alt="" width={48} height={48} style={{ borderRadius: "var(--r-sm)", objectFit: "cover", flex: "0 0 auto" }} />
@@ -52,6 +65,7 @@ function ProductRow({ product }: { product: StoreProductDTO }) {
       {product.published ? <Tag tone="blue">Published</Tag> : <Tag tone="line">Draft</Tag>}
       <Icon name="chevright" size={16} />
     </Link>
+    </div>
   );
 }
 
@@ -128,6 +142,18 @@ function Body() {
   useEffect(() => {
     api.adminProducts().then((res) => setProducts(res.products)).catch(() => setError("Couldn't load products."));
   }, []);
+
+  // Renumbers the whole list, so two equal positions can't pin a row in place.
+  const move = async (from: number, to: number) => {
+    const next = [...(products ?? [])];
+    next.splice(to, 0, ...next.splice(from, 1));
+    setProducts(next.map((p, i) => ({ ...p, sortOrder: i })));
+    try {
+      await Promise.all(next.map((p, i) => (p.sortOrder === i ? null : api.patchProduct(p.id, { sortOrder: i }))));
+    } catch (err) {
+      setError(errorMessage(err, "The new order didn't save."));
+    }
+  };
 
   const loadCatalog = async () => {
     setCatalogError(null);
@@ -208,8 +234,13 @@ function Body() {
       {products?.length === 0 && <p className="sd-lead">Nothing imported yet.</p>}
       {products && products.length > 0 && (
         <div className="sd-card" style={{ padding: 4 }}>
-          {products.map((product) => (
-            <ProductRow key={product.id} product={product} />
+          {products.map((product, i) => (
+            <ProductRow
+              key={product.id}
+              product={product}
+              onUp={i > 0 ? () => void move(i, i - 1) : undefined}
+              onDown={i < products.length - 1 ? () => void move(i, i + 1) : undefined}
+            />
           ))}
         </div>
       )}
@@ -223,8 +254,8 @@ export function AdminProducts() {
   if (desktop) {
     return (
       <DesktopShell active="admin" title="Store admin">
+        <AdminTabs />
         <Body />
-        <SiteFooter />
       </DesktopShell>
     );
   }
@@ -232,6 +263,7 @@ export function AdminProducts() {
     <AppShell bottomNav={<BottomNav active="admin" />}>
       <ScreenHeader title="Store admin" />
       <div className="sd-scroll">
+        <AdminTabs />
         <Body />
       </div>
     </AppShell>

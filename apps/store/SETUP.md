@@ -414,3 +414,10 @@ number off for pre-orders. Paid orders appear under **Orders → to hand out**;
 press **Mark handed out** once the student has them. A test-card purchase takes
 stock like a real one, so correct the count afterwards. Pictures live in the R2
 bucket `school-directory-store-media`.
+
+## Selling in person
+
+**Admin → Sell**: tap items and sizes, then **Paid in cash** or **Paid by
+check**. It works for unpublished on-hand items too. To let volunteers sell
+without admin rights, make a group in the Directory app and pick it under
+**Who else can sell** on that screen. Card payments are not supported there.

@@ -4,6 +4,8 @@ import { useI18n } from "./i18n/index.js";
 import { SignIn, CheckEmail } from "./screens/Onboarding.js";
 import { Cart } from "./screens/Cart.js";
 import { MyOrders } from "./screens/MyOrders.js";
+import { Sell } from "./screens/Sell.js";
+import { useCanSell } from "./lib/useCanSell.js";
 import { AdminProducts } from "./screens/AdminProducts.js";
 import { AdminProduct } from "./screens/AdminProduct.js";
 import { AdminOrders } from "./screens/AdminOrders.js";
@@ -33,6 +35,15 @@ function RequireAdmin({ children }: { children: React.ReactNode }) {
   if (loading) return <Loading />;
   if (!me) return <Navigate to="/sign-in" replace />;
   if (!me.user.isSystemAdmin) return <Navigate to="/orders" replace />;
+  return <>{children}</>;
+}
+
+function RequireSeller({ children }: { children: React.ReactNode }) {
+  const { me } = useSession();
+  const canSell = useCanSell();
+  if (canSell === null) return <Loading />;
+  if (!me) return <Navigate to="/sign-in" replace />;
+  if (!canSell) return <Navigate to="/orders" replace />;
   return <>{children}</>;
 }
 
@@ -104,6 +115,7 @@ export function App() {
 
       <Route path="/orders" element={<RequireAuth><MyOrders /></RequireAuth>} />
 
+      <Route path="/sell" element={<RequireSeller><Sell /></RequireSeller>} />
       <Route path="/admin" element={<RequireAdmin><AdminProducts /></RequireAdmin>} />
       <Route path="/admin/products/:id" element={<RequireAdmin><AdminProduct /></RequireAdmin>} />
       <Route path="/admin/orders" element={<RequireAdmin><AdminOrders /></RequireAdmin>} />

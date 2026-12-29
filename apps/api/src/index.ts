@@ -39,6 +39,7 @@ import { volunteersPublic } from "./routes/volunteersPublic.js";
 import { store } from "./routes/store.js";
 import { storePublic } from "./routes/storePublic.js";
 import { storeWebhooks } from "./routes/storeWebhooks.js";
+import { storePos } from "./routes/storePos.js";
 import { pto } from "./routes/pto.js";
 import { ideas } from "./routes/ideas.js";
 import { ideasPublic } from "./routes/ideasPublic.js";
@@ -98,6 +99,7 @@ app.route("/newsletter", newsletter); // authoring — system admins + the edito
 app.route("/newsletter-public", newsletterPublic); // archive + subscribe/unsubscribe — no auth by design
 app.route("/volunteers", volunteers); // signup reads with names + claims — members only
 app.route("/volunteers-public", volunteersPublic); // signup counts, no names — no auth by design
+app.route("/store/pos", storePos); // on-site sales: admins and the seller roster
 app.route("/store", store); // admin catalog/orders, plus a member's own orders
 app.route("/store-public", storePublic); // catalog, cart pricing, checkout, order status — no auth by design
 // Vendor callbacks. Not "no auth by design" like the routers above: the trust

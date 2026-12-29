@@ -17,6 +17,8 @@ import type {
   StoreCartItemInput,
   StoreCheckoutDTO,
   StoreOrderDTO,
+  StorePosProductDTO,
+  StorePosSaleBody,
   StorePrintfulCatalogItemDTO,
   StoreProductDTO,
   StoreProductPatchBody,
@@ -164,6 +166,17 @@ export const api = {
     request<{ product: StoreProductDTO }>(`/store/products/${id}/images/${imageId}/main`, { method: "POST" }),
   markHandedOut: (id: string) =>
     request<{ order: StoreOrderDTO | null }>(`/store/orders/${id}/handed-out`, { method: "POST" }),
+  posAccess: () => request<{ canSell: boolean }>("/store/pos/access"),
+  posCatalog: () => request<{ products: StorePosProductDTO[] }>("/store/pos/catalog"),
+  posSales: () => request<{ sales: StoreOrderDTO[] }>("/store/pos/sales"),
+  posSale: (body: StorePosSaleBody) => request<{ sale: StoreOrderDTO }>("/store/pos/sales", post(body)),
+  voidSale: (id: string) => request<{ ok: true }>(`/store/pos/sales/${id}/void`, { method: "POST" }),
+  sellers: () =>
+    request<{ groupId: string | null; groups: { id: string; name: string; memberCount: number }[] }>(
+      "/store/pos/sellers",
+    ),
+  setSellers: (groupId: string | null) =>
+    request<{ ok: true }>("/store/pos/sellers", { method: "PUT", body: JSON.stringify({ groupId }) }),
   adminOrders: (status?: string) =>
     request<{ orders: StoreOrderDTO[] }>(`/store/orders${status ? `?status=${encodeURIComponent(status)}` : ""}`),
   retryOrder: (id: string) =>

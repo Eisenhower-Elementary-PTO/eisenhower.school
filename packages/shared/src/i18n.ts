@@ -765,6 +765,7 @@ export interface Strings {
   storeContinue: string;
   storeDelivery: string;
   storeOrderHandedOut: string;
+  storeSell: string;
   /** The store's tile on the front door (apps/home). */
   landingStoreBody: string;
   landingStoreMore: string;
@@ -1855,6 +1856,7 @@ const en: Strings = {
   storeContinue: "Continue",
   storeDelivery: "Delivery",
   storeOrderHandedOut: "Handed out.",
+  storeSell: "Sell",
   landingStoreBody: "Eisenhower spirit wear — tees, hoodies and more, printed to order and shipped to your door.",
   landingStoreMore: "Every purchase supports the PTO. No account needed to buy.",
 
@@ -2831,6 +2833,7 @@ const es: Strings = {
   storeContinue: "Continuar",
   storeDelivery: "Entrega",
   storeOrderHandedOut: "Entregado.",
+  storeSell: "Vender",
   landingStoreBody: "Ropa escolar de Eisenhower — camisetas, sudaderas y más, impresas por encargo y enviadas a tu casa.",
   landingStoreMore: "Cada compra apoya a la PTO. No necesitas cuenta para comprar.",
 
@@ -3779,6 +3782,7 @@ const zh: Strings = {
   storeContinue: "继续",
   storeDelivery: "领取方式",
   storeOrderHandedOut: "已发放。",
+  storeSell: "销售",
   landingStoreBody: "Eisenhower 校园服饰 — T恤、卫衣等，按订单印制并直接寄到你家。",
   landingStoreMore: "每一笔购买都支持家长教师协会。无需账户即可购买。",
 
@@ -4802,6 +4806,7 @@ const so: Strings = {
   storeContinue: "Sii wad",
   storeDelivery: "Gaarsiinta",
   storeOrderHandedOut: "Waa la bixiyay.",
+  storeSell: "Iibi",
   landingStoreBody:
     "Dharka dugsiga Eisenhower — funaanado, koodh iyo wax kale, la daabaco marka la dalbado oo albaabkaaga la keeno.",
   landingStoreMore: "Iibsi kastaa wuxuu taageerayaa PTO-da. Xisaab uma baahnid inaad wax iibsato.",

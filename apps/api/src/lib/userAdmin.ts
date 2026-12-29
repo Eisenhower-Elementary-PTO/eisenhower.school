@@ -210,6 +210,7 @@ export function userDeletionStmts(
     ["newsletter_send", "user_id"],
     ["volunteer_sheet", "created_by"],
     ["store_order", "user_id"],
+    ["store_order", "sold_by"],
     ["pto_board", "created_by"],
     ["pto_card", "created_by"],
     ["pto_card_assignee", "assigned_by"],
