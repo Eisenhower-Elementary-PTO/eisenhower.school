@@ -797,8 +797,8 @@ Worker, sharing one session:
    and reach no vendor, email, Slack line or token page. Their pictures are in
    `STORE_MEDIA`, a public bucket of its own.
    **In-person sales** (`routes/storePos.ts`, `lib/storePos.ts`, migration
-   0053) are on-hand items only, paid by cash, check, or card. Cash and check are born
-   `shipped`; a card sale (buyer scans a QR code to Stripe Checkout) holds its
+   0053) are on-hand items only, paid by cash, check, Venmo or card. The first three
+   are born `shipped` (Venmo on the seller's word; no API); a card sale (buyer scans a QR code to Stripe Checkout) holds its
    stock in `awaiting_payment` until the signed webhook, and `markPaid` moves a
    `pos` order straight to `shipped`. Cancel expires the Stripe session first.
    Sellers are system admins plus the `store_seller_group_id` roster

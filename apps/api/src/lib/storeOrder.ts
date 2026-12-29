@@ -16,6 +16,7 @@
 //                 └──▶ abandoned                                 (never paid)
 
 import type {
+  StorePaymentMethod,
   PublicStoreOrderDTO,
   PublicStoreOrderStatus,
   StoreAddressInput,
@@ -98,7 +99,7 @@ export interface StoreOrderRow {
   student_teacher: string | null;
   handed_out_at: string | null;
   channel: "online" | "pos";
-  payment_method: "cash" | "check" | "card" | null;
+  payment_method: StorePaymentMethod | null;
   pos_checkout_url: string | null;
 }
 
@@ -283,7 +284,8 @@ export function orderDto(row: StoreOrderRow): StoreOrderDTO {
     id: row.id,
     status: row.status,
     userId: row.user_id,
-    testMode: row.payment_method !== "cash" && row.payment_method !== "check" && !isLivePayment(row),
+    // Only a Stripe payment can be a test one.
+    testMode: (row.payment_method === null || row.payment_method === "card") && !isLivePayment(row),
     paymentMethod: row.payment_method,
     student: row.has_handout && row.student_name
       ? { name: row.student_name ?? "", teacher: row.student_teacher ?? "" }

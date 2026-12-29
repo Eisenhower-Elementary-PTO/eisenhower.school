@@ -22,6 +22,45 @@ interface TicketLine {
   quantity: number;
 }
 
+/** The PTO's Venmo business profile. */
+const VENMO_USERNAME = "EisenhowerPTO";
+
+/** Venmo can't tell us a payment arrived, so the seller does. The amount in the
+ *  link is a convenience Venmo doesn't document; the total is shown regardless. */
+function VenmoPayment({
+  total,
+  busy,
+  error,
+  onReceived,
+  onCancel,
+}: {
+  total: number;
+  busy: boolean;
+  error: string | null;
+  onReceived: () => void;
+  onCancel: () => void;
+}) {
+  const url = `https://venmo.com/${VENMO_USERNAME}?txn=pay&amount=${(total / 100).toFixed(2)}&note=${encodeURIComponent("Eisenhower PTO store")}`;
+  return (
+    <div style={{ padding: "14px 20px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
+      <div style={{ fontSize: 28, fontWeight: 800 }}>{money(total)}</div>
+      <p className="sd-lead">
+        Buyer scans this and pays <strong>@{VENMO_USERNAME}</strong> {money(total)}.
+      </p>
+      <div
+        role="img"
+        aria-label="Venmo QR code"
+        style={{ width: "min(300px, 100%)", background: "#fff", borderRadius: "var(--r-sm)", overflow: "hidden", lineHeight: 0 }}
+        dangerouslySetInnerHTML={{ __html: paymentQrSvg(url) }}
+      />
+      <p className="sd-meta">Check that the payment went through before you press Received.</p>
+      {error && <p className="sd-lead" style={{ color: "var(--warn)" }}>{error}</p>}
+      <Btn kind="primary" block disabled={busy} onClick={onReceived}>Received</Btn>
+      <Btn kind="ghost" disabled={busy} onClick={onCancel}>Cancel</Btn>
+    </div>
+  );
+}
+
 /** The QR code, watched until the buyer has paid or the seller gives up. */
 function CardPayment({
   sale,
@@ -138,6 +177,7 @@ function Body() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<StoreOrderDTO | null>(null);
   const [paying, setPaying] = useState<{ sale: StoreOrderDTO; url: string } | null>(null);
+  const [venmo, setVenmo] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -181,6 +221,7 @@ function Body() {
   const complete = useCallback(
     (sale: StoreOrderDTO) => {
       setPaying(null);
+      setVenmo(false);
       setDone(sale);
       setTicket([]);
       setEmail("");
@@ -224,7 +265,12 @@ function Body() {
   };
 
   const undo = async (sale: StoreOrderDTO) => {
-    const refund = sale.paymentMethod === "card" ? "Refund it in Stripe: this does not." : "Give the money back.";
+    const refund =
+      sale.paymentMethod === "card"
+        ? "Refund it in Stripe: this does not."
+        : sale.paymentMethod === "venmo"
+          ? "Refund it in Venmo: this does not."
+          : "Give the money back.";
     if (!window.confirm(`Undo the ${money(sale.totalCents)} ${sale.paymentMethod} sale? ${refund}`)) return;
     try {
       await api.voidSale(sale.id);
@@ -239,6 +285,20 @@ function Body() {
   const taken = (method: StorePaymentMethod) =>
     sales.filter((s) => s.paymentMethod === method).reduce((n, s) => n + s.totalCents, 0);
 
+  if (venmo) {
+    return (
+      <VenmoPayment
+        total={total}
+        busy={busy}
+        error={error}
+        onReceived={() => void charge("venmo")}
+        onCancel={() => {
+          setVenmo(false);
+          setError(null);
+        }}
+      />
+    );
+  }
   if (paying) return <CardPayment {...paying} onPaid={complete} onClosed={closePayment} />;
 
   return (
@@ -334,6 +394,7 @@ function Body() {
             <Btn kind="primary" block disabled={busy} onClick={() => void charge("cash")}>Paid in cash</Btn>
             <Btn kind="secondary" block disabled={busy} onClick={() => void charge("check")}>Paid by check</Btn>
           </div>
+          <Btn kind="secondary" block disabled={busy} onClick={() => { setError(null); setVenmo(true); }}>Venmo</Btn>
           <Btn kind="secondary" block disabled={busy} onClick={() => void charge("card")}>Card (QR code)</Btn>
         </div>
       )}
@@ -342,7 +403,7 @@ function Body() {
         <div className="sd-card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
           <div className="sd-label">
             Last 24 hours{me?.user.isSystemAdmin ? "" : " (yours)"} · cash {money(taken("cash"))} · checks{" "}
-            {money(taken("check"))} · card {money(taken("card"))}
+            {money(taken("check"))} · Venmo {money(taken("venmo"))} · card {money(taken("card"))}
           </div>
           {sales.map((s) => (
             <div key={s.id} className="sd-row" style={{ gap: 8 }}>

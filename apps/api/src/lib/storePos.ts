@@ -1,5 +1,6 @@
 // Sales made in person. The goods and the money change hands on the spot, so a
-// cash or check sale is born complete: paid, handed out, nothing for Printful.
+// cash, check or Venmo sale is born complete: paid, handed out, nothing for
+// Printful. For Venmo that is the seller's word: nothing here can see it.
 // A card sale waits in `awaiting_payment`, holding its stock, until the Stripe
 // webhook says the buyer paid on their own phone.
 //
@@ -47,7 +48,7 @@ export async function recordSale(
   sellerId: string,
 ): Promise<{ row: StoreOrderRow; created: boolean }> {
   const method = body.method;
-  if (method !== "cash" && method !== "check" && method !== "card") {
+  if (method !== "cash" && method !== "check" && method !== "venmo" && method !== "card") {
     throw new StoreError("Choose how they're paying.");
   }
   const card = method === "card";
