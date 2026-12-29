@@ -420,4 +420,7 @@ bucket `school-directory-store-media`.
 **Admin → Sell**: tap items and sizes, then **Paid in cash** or **Paid by
 check**. It works for unpublished on-hand items too. To let volunteers sell
 without admin rights, make a group in the Directory app and pick it under
-**Who else can sell** on that screen. Card payments are not supported there.
+**Who else can sell** on that screen. **Card (QR code)** shows a code the buyer scans to pay on their own phone. It
+needs Stripe connected, with the same webhook as online orders: the sale
+completes when `checkout.session.completed` arrives. Undoing a card sale
+returns the stock only; refund it in Stripe.

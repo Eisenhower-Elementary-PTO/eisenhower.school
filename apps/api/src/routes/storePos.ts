@@ -9,7 +9,15 @@ import { getSetting, setSetting } from "../lib/db.js";
 import { genericGroups, groupExists, rosterAdmits } from "../lib/rosterGate.js";
 import { StoreError } from "../lib/store.js";
 import { orderDto, sendOrderConfirmation } from "../lib/storeOrder.js";
-import { SELLER_GROUP_SETTING, posCatalog, recentSales, recordSale, voidSale } from "../lib/storePos.js";
+import {
+  SELLER_GROUP_SETTING,
+  cancelCardSale,
+  findSale,
+  posCatalog,
+  recentSales,
+  recordSale,
+  voidSale,
+} from "../lib/storePos.js";
 import { requireAuth } from "../middleware/session.js";
 
 export const storePos = new Hono<HonoEnv>();
@@ -59,7 +67,8 @@ storePos.post("/sales", async (c) => {
   if (!auth) return c.json({ error: "forbidden" }, 403);
   try {
     const { row, created } = await recordSale(c.env, await c.req.json<StorePosSaleBody>(), auth.userId);
-    if (created) {
+    // A card sale isn't one until the webhook says it was paid.
+    if (created && row.status === "shipped") {
       // Deliberately not `store.order.paid`: a sales table would flood Slack.
       c.var.audit.push({
         action: "store.sale.recorded",
@@ -69,11 +78,32 @@ storePos.post("/sales", async (c) => {
       });
       if (row.email) c.executionCtx.waitUntil(sendOrderConfirmation(c.env, row));
     }
-    return c.json({ sale: orderDto(row) }, created ? 201 : 200);
+    const checkoutUrl = row.status === "awaiting_payment" ? row.pos_checkout_url : null;
+    return c.json({ sale: orderDto(row), checkoutUrl }, created ? 201 : 200);
   } catch (err) {
     if (err instanceof StoreError) return c.json({ error: "invalid", message: err.message }, 409);
     throw err;
   }
+});
+
+/** Polled while the buyer pays. */
+storePos.get("/sales/:id", async (c) => {
+  const auth = await seller(c);
+  if (!auth) return c.json({ error: "forbidden" }, 403);
+  const row = await findSale(c.env, c.req.param("id"), auth.isSystemAdmin ? null : auth.userId);
+  if (!row) return c.json({ error: "not_found" }, 404);
+  return c.json({ sale: orderDto(row) });
+});
+
+storePos.post("/sales/:id/cancel", async (c) => {
+  const auth = await seller(c);
+  if (!auth) return c.json({ error: "forbidden" }, 403);
+  const row = await findSale(c.env, c.req.param("id"), auth.isSystemAdmin ? null : auth.userId);
+  if (!row) return c.json({ error: "not_found" }, 404);
+  if (!(await cancelCardSale(c.env, row))) {
+    return c.json({ error: "invalid", message: "Couldn't cancel. They may have just paid." }, 409);
+  }
+  return c.json({ ok: true });
 });
 
 storePos.post("/sales/:id/void", async (c) => {

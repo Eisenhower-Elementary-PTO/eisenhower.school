@@ -128,6 +128,15 @@ beforeEach(() => {
   markPaid.mockResolvedValue(ORDER);
 });
 
+describe("a sale at the table", () => {
+  it("is audited as a sale, with no Slack line and nothing for Printful", async () => {
+    markPaid.mockResolvedValue({ ...ORDER, channel: "pos", payment_method: "card" });
+    await send("checkout.session.completed", session({ payment_status: "paid" }));
+    expect(audit.map((d) => d.action)).toEqual(["store.sale.recorded"]);
+    expect(submitOrder).not.toHaveBeenCalled();
+  });
+});
+
 describe("checkout.session.completed", () => {
   it("fulfils a synchronous payment", async () => {
     const res = await send("checkout.session.completed", session({ payment_status: "paid" }));

@@ -1832,7 +1832,7 @@ export interface PublicStoreOrderDTO {
   shippedAt: string | null;
 }
 
-export type StorePaymentMethod = "cash" | "check";
+export type StorePaymentMethod = "cash" | "check" | "card";
 
 export interface StorePosProductDTO {
   id: string;

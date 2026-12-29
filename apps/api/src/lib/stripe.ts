@@ -36,7 +36,8 @@ export interface CheckoutSessionRequest {
   /** Our store_order ULID. Travels as metadata and is what the webhook claims
    *  the order by — see migration 0022's header on why not the session id. */
   orderId: string;
-  email: string;
+  /** Null lets Stripe's page ask for it. */
+  email: string | null;
   lines: CheckoutLine[];
   /** The ONE shipping option, already priced by Printful and frozen in the
    *  quote. Hosted Checkout cannot compute shipping from an address, which is
@@ -62,6 +63,8 @@ export interface CheckoutSessionRequest {
   expiresAt: number | null;
   successUrl: string;
   cancelUrl: string;
+  /** In person: no delayed methods, the buyer is waiting at the table. */
+  cardOnly?: boolean;
 }
 
 export interface StripeCheckoutSession {
@@ -143,6 +146,7 @@ export async function createCheckoutSession(
     cancel_url: input.cancelUrl,
     expires_at: input.expiresAt,
     customer_email: input.email,
+    payment_method_types: input.cardOnly ? ["card"] : null,
     client_reference_id: input.orderId,
     metadata: { orderId: input.orderId },
     payment_intent_data: {
@@ -187,6 +191,11 @@ export async function createCheckoutSession(
   if (!res.ok) return res;
   if (!res.value.id || !res.value.url) return { ok: false, error: "stripe returned no session url" };
   return { ok: true, value: { id: res.value.id, url: res.value.url } };
+}
+
+/** Close an unpaid session. Fails if it was already paid. */
+export async function expireCheckoutSession(env: Env, sessionId: string): Promise<boolean> {
+  return (await post(env, `/checkout/sessions/${encodeURIComponent(sessionId)}/expire`, {})).ok;
 }
 
 /** The slice of a Stripe event this store acts on. */

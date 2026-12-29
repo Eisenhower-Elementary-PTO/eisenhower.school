@@ -98,7 +98,8 @@ export interface StoreOrderRow {
   student_teacher: string | null;
   handed_out_at: string | null;
   channel: "online" | "pos";
-  payment_method: "cash" | "check" | null;
+  payment_method: "cash" | "check" | "card" | null;
+  pos_checkout_url: string | null;
 }
 
 const SELECT_ORDER = `SELECT id, user_id, email, status, status_token_hash, stripe_session_id,
@@ -107,7 +108,7 @@ const SELECT_ORDER = `SELECT id, user_id, email, status, status_token_hash, stri
          printful_order_id, submit_attempts, last_submit_error, fulfillment_status,
          tracking_number, tracking_url, carrier, paid_at, submitted_at, shipped_at,
          created_at, updated_at, needs_printful, has_handout, student_name,
-         student_teacher, handed_out_at, channel, payment_method
+         student_teacher, handed_out_at, channel, payment_method, pos_checkout_url
     FROM store_order`;
 
 function lines(row: StoreOrderRow): StoreLineDTO[] {
@@ -282,7 +283,7 @@ export function orderDto(row: StoreOrderRow): StoreOrderDTO {
     id: row.id,
     status: row.status,
     userId: row.user_id,
-    testMode: row.channel !== "pos" && !isLivePayment(row),
+    testMode: row.payment_method !== "cash" && row.payment_method !== "check" && !isLivePayment(row),
     paymentMethod: row.payment_method,
     student: row.has_handout && row.student_name
       ? { name: row.student_name ?? "", teacher: row.student_teacher ?? "" }
@@ -481,6 +482,14 @@ export async function markPaid(
     .bind(now, paymentIntentId, now, orderId)
     .run();
   if (!res.meta || res.meta.changes === 0) return null;
+  const row = await orderById(env, orderId);
+  if (row?.channel !== "pos") return row;
+  // An in-person sale is handed over as soon as it is paid.
+  await env.DB.prepare(
+    "UPDATE store_order SET status = 'shipped', shipped_at = ?1, handed_out_at = ?1 WHERE id = ?2 AND status = 'paid'",
+  )
+    .bind(now, orderId)
+    .run();
   return orderById(env, orderId);
 }
 
@@ -788,6 +797,8 @@ function receiptLines(row: StoreOrderRow): { html: string; text: string } {
 /** Sent once, from the Stripe webhook, only when the guarded UPDATE actually
  *  claimed the row — so a redelivered event does not re-send it. */
 export async function sendOrderConfirmation(env: Env, row: StoreOrderRow): Promise<void> {
+  // A table sale may have no address: cash buyers often give none.
+  if (!row.email) return;
   // An in-person buyer already has the goods; there is nothing to follow.
   const url = row.channel === "pos" ? null : await orderStatusUrl(env, row.id);
   const { html, text } = receiptLines(row);

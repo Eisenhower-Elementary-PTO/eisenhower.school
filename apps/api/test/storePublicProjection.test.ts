@@ -158,6 +158,7 @@ function orderRow(overrides: Partial<StoreOrderRow> = {}): StoreOrderRow {
     handed_out_at: null,
     channel: "online",
     payment_method: null,
+    pos_checkout_url: null,
     ...overrides,
   };
 }

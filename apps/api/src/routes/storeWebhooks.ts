@@ -77,6 +77,18 @@ async function handlePaid(
   // Pushed the moment the write commits, before the sends below — invariant 22's
   // ordering rule. Both of those can fail on their own, and a sale that really
   // happened must not end up with no audit row because an email bounced.
+  // A table sale is audited like the cash ones: no Slack line per buyer.
+  if (row.channel === "pos") {
+    c.var.audit.push({
+      action: "store.sale.recorded",
+      entityKind: "store_order",
+      entityId: row.id,
+      detail: { totalCents: row.total_cents, method: row.payment_method },
+    });
+    c.executionCtx.waitUntil(sendOrderConfirmation(c.env, row));
+    return c.json({ ok: true });
+  }
+
   const summary = orderSummary(row.cart_json, row.shipping_address_json);
   c.var.audit.push({
     action: "store.order.paid",

@@ -101,3 +101,8 @@ function qrCode(url: string, label: string): { svg: string; quiet: number } {
     quiet: q / box,
   };
 }
+
+/** The code a buyer scans to pay at a sales table. */
+export function paymentQrSvg(url: string): string {
+  return qrSvg(url, "Payment QR code");
+}

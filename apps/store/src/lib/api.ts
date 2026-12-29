@@ -169,7 +169,10 @@ export const api = {
   posAccess: () => request<{ canSell: boolean }>("/store/pos/access"),
   posCatalog: () => request<{ products: StorePosProductDTO[] }>("/store/pos/catalog"),
   posSales: () => request<{ sales: StoreOrderDTO[] }>("/store/pos/sales"),
-  posSale: (body: StorePosSaleBody) => request<{ sale: StoreOrderDTO }>("/store/pos/sales", post(body)),
+  posSale: (body: StorePosSaleBody) =>
+    request<{ sale: StoreOrderDTO; checkoutUrl: string | null }>("/store/pos/sales", post(body)),
+  posSaleStatus: (id: string) => request<{ sale: StoreOrderDTO }>(`/store/pos/sales/${id}`),
+  cancelSale: (id: string) => request<{ ok: true }>(`/store/pos/sales/${id}/cancel`, { method: "POST" }),
   voidSale: (id: string) => request<{ ok: true }>(`/store/pos/sales/${id}/void`, { method: "POST" }),
   sellers: () =>
     request<{ groupId: string | null; groups: { id: string; name: string; memberCount: number }[] }>(

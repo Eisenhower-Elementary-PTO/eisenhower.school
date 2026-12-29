@@ -12,7 +12,7 @@ import { ScreenHeader } from "../components/parts.js";
 import { useIsDesktop } from "../lib/useIsDesktop.js";
 import { useSession } from "../lib/session.js";
 import { api, errorMessage, money } from "../lib/api.js";
-import { formatClock } from "@sd/shared";
+import { formatClock, paymentQrSvg } from "@sd/shared";
 import type { StoreOrderDTO, StorePaymentMethod, StorePosProductDTO } from "@sd/shared";
 
 type Variant = StorePosProductDTO["variants"][number];
@@ -20,6 +20,70 @@ interface TicketLine {
   product: string;
   variant: Variant;
   quantity: number;
+}
+
+/** The QR code, watched until the buyer has paid or the seller gives up. */
+function CardPayment({
+  sale,
+  url,
+  onPaid,
+  onClosed,
+}: {
+  sale: StoreOrderDTO;
+  url: string;
+  onPaid: (sale: StoreOrderDTO) => void;
+  onClosed: (message: string | null) => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let stopped = false;
+    const timer = window.setInterval(() => {
+      void api
+        .posSaleStatus(sale.id)
+        .then(({ sale: now }) => {
+          if (stopped || now.status === "awaiting_payment") return;
+          stopped = true;
+          if (now.status === "abandoned") onClosed("The payment expired. Nothing was charged.");
+          else onPaid(now);
+        })
+        // A dropped connection: keep asking.
+        .catch(() => {});
+    }, 2500);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [sale.id, onPaid, onClosed]);
+
+  const cancel = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.cancelSale(sale.id);
+      onClosed(null);
+    } catch (err) {
+      setError(errorMessage(err, "Couldn't cancel."));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={{ padding: "14px 20px 24px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
+      <div style={{ fontSize: 28, fontWeight: 800 }}>{money(sale.totalCents)}</div>
+      <p className="sd-lead">Ask the buyer to scan this with their phone's camera.</p>
+      <div
+        role="img"
+        aria-label="Payment QR code"
+        style={{ width: "min(320px, 100%)", background: "#fff", borderRadius: "var(--r-sm)", overflow: "hidden", lineHeight: 0 }}
+        dangerouslySetInnerHTML={{ __html: paymentQrSvg(url) }}
+      />
+      <p className="sd-meta" role="status">Waiting for payment… don't hand over the items yet.</p>
+      {error && <p className="sd-lead" style={{ color: "var(--warn)" }}>{error}</p>}
+      <Btn kind="ghost" disabled={busy} onClick={() => void cancel()}>Cancel</Btn>
+    </div>
+  );
 }
 
 function SellerSettings() {
@@ -73,6 +137,7 @@ function Body() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<StoreOrderDTO | null>(null);
+  const [paying, setPaying] = useState<{ sale: StoreOrderDTO; url: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -113,33 +178,54 @@ function Body() {
     });
   };
 
-  const charge = async (method: StorePaymentMethod) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const { sale } = await api.posSale({
-        items: ticket.map((l) => ({ variantId: l.variant.id, quantity: l.quantity })),
-        method,
-        email: email.trim() || undefined,
-        expectedTotalCents: total,
-        clientKey,
-      });
+  const complete = useCallback(
+    (sale: StoreOrderDTO) => {
+      setPaying(null);
       setDone(sale);
       setTicket([]);
       setEmail("");
       setReceived("");
       setOpen(null);
       setClientKey(crypto.randomUUID());
+      void load();
+    },
+    [load],
+  );
+  // Keeps the ticket, so they can pay another way.
+  const closePayment = useCallback(
+    (message: string | null) => {
+      setPaying(null);
+      setError(message);
+      setClientKey(crypto.randomUUID());
+      void load();
+    },
+    [load],
+  );
+
+  const charge = async (method: StorePaymentMethod) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const { sale, checkoutUrl } = await api.posSale({
+        items: ticket.map((l) => ({ variantId: l.variant.id, quantity: l.quantity })),
+        method,
+        email: email.trim() || undefined,
+        expectedTotalCents: total,
+        clientKey,
+      });
+      if (checkoutUrl) setPaying({ sale, url: checkoutUrl });
+      else complete(sale);
     } catch (err) {
       setError(errorMessage(err, "Not recorded. Check the connection and try again."));
+      void load();
     } finally {
       setBusy(false);
-      void load();
     }
   };
 
   const undo = async (sale: StoreOrderDTO) => {
-    if (!window.confirm(`Undo the ${money(sale.totalCents)} ${sale.paymentMethod} sale? Give the money back.`)) return;
+    const refund = sale.paymentMethod === "card" ? "Refund it in Stripe: this does not." : "Give the money back.";
+    if (!window.confirm(`Undo the ${money(sale.totalCents)} ${sale.paymentMethod} sale? ${refund}`)) return;
     try {
       await api.voidSale(sale.id);
       setDone(null);
@@ -152,6 +238,8 @@ function Body() {
   const change_ = Math.round(Number(received) * 100) - total;
   const taken = (method: StorePaymentMethod) =>
     sales.filter((s) => s.paymentMethod === method).reduce((n, s) => n + s.totalCents, 0);
+
+  if (paying) return <CardPayment {...paying} onPaid={complete} onClosed={closePayment} />;
 
   return (
     <div style={{ padding: "14px 20px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
@@ -246,6 +334,7 @@ function Body() {
             <Btn kind="primary" block disabled={busy} onClick={() => void charge("cash")}>Paid in cash</Btn>
             <Btn kind="secondary" block disabled={busy} onClick={() => void charge("check")}>Paid by check</Btn>
           </div>
+          <Btn kind="secondary" block disabled={busy} onClick={() => void charge("card")}>Card (QR code)</Btn>
         </div>
       )}
 
@@ -253,7 +342,7 @@ function Body() {
         <div className="sd-card" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 8 }}>
           <div className="sd-label">
             Last 24 hours{me?.user.isSystemAdmin ? "" : " (yours)"} · cash {money(taken("cash"))} · checks{" "}
-            {money(taken("check"))}
+            {money(taken("check"))} · card {money(taken("card"))}
           </div>
           {sales.map((s) => (
             <div key={s.id} className="sd-row" style={{ gap: 8 }}>
@@ -262,7 +351,9 @@ function Body() {
                 {s.lines.map((l) => `${l.quantity} × ${l.title} (${l.variantLabel})`).join(", ")}
               </span>
               <strong>{money(s.totalCents)}</strong>
-              <button type="button" className="sd-link" onClick={() => void undo(s)}>Undo</button>
+              {(s.paymentMethod !== "card" || me?.user.isSystemAdmin) && (
+                <button type="button" className="sd-link" onClick={() => void undo(s)}>Undo</button>
+              )}
             </div>
           ))}
         </div>
