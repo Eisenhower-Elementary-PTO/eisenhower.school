@@ -432,6 +432,13 @@ body {
   box-shadow: 0 0 0 3px var(--blue-tint);
 }
 
+textarea.sd-input {
+  height: auto;
+  padding: 12px 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
 /* toggle */
 .sd-toggle {
   width: 42px;

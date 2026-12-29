@@ -111,7 +111,7 @@ function ProductCard({
       <textarea
         id={`blurb-${product.id}`}
         className="sd-input"
-        rows={2}
+        rows={5}
         value={blurb}
         onChange={(e) => setBlurb(e.target.value)}
       />
@@ -237,7 +237,7 @@ function NewStockForm({ onCreated }: { onCreated: (product: StoreProductDTO) => 
       <label className="sd-label" htmlFor="new-title">Name</label>
       <input id="new-title" className="sd-input" required value={title} onChange={(e) => setTitle(e.target.value)} />
       <label className="sd-label" htmlFor="new-blurb">Description</label>
-      <textarea id="new-blurb" className="sd-input" rows={3} value={blurb} onChange={(e) => setBlurb(e.target.value)} />
+      <textarea id="new-blurb" className="sd-input" rows={5} value={blurb} onChange={(e) => setBlurb(e.target.value)} />
       <label className="sd-label" htmlFor="new-options">
         Sizes, one per line: label | price | number on hand (leave off if not counted)
       </label>
